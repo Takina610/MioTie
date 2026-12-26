@@ -18,6 +18,17 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
 
+      - name: Check out the tested Glasmio revision
+        uses: actions/checkout@v5
+        with:
+          repository: NEORUAA/Glasmio
+          ref: 90171641c3e46b18d0a06e596c5c57627918a1a4
+          path: .glasmio-ci
+          persist-credentials: false
+
+      - name: Align Glasmio with the app build toolchain
+        run: git -C .glasmio-ci apply "$GITHUB_WORKSPACE/docs/glasmio-jdk17.patch"
+
       - name: Set up JDK 17
         uses: actions/setup-java@v5
         with:
@@ -26,8 +37,6 @@ jobs:
 
       - name: Decode Keystore
         id: decode_keystore
-        # 未配置签名 secrets 时跳过，构建回退 debug 签名
-        continue-on-error: true
         if: startsWith(github.ref, 'refs/tags/')
         uses: timheuer/base64-to-file@v2
         with:
@@ -52,7 +61,7 @@ jobs:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
       - name: Build with Gradle
-        run: ./gradlew assembleRelease
+        run: ./gradlew :app:assembleRelease -Pglasmio.source=true -Pglasmio.sourceDir=.glasmio-ci --max-workers=2
 
       - name: Read Output Metadata
         id: read_output_metadata

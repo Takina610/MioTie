@@ -1,5 +1,6 @@
 package com.huanchengfly.tieba.post.ui.page.settings.components
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -30,12 +31,10 @@ import com.huanchengfly.tieba.post.ui.glass.LocalGroupedListIconColor
 import com.huanchengfly.tieba.post.ui.glass.LocalMergedGlassCards
 import com.huanchengfly.tieba.post.ui.glass.SfIcon
 import com.huanchengfly.tieba.post.ui.glass.IosDisclosureIndicator
+import com.huanchengfly.tieba.post.ui.glass.supportsGlasmio
+import io.github.neoruaa.glasmio.ui.GlasmioListRow
 
-/**
- * iOS 分组列表的行本体（照抄 MeiloX 1.55.1 的 `IosListRow` 几何）：
- * 52dp（带副标题 62dp）行高、16dp 水平内边距、强调色图标、
- * 行间分隔线由行自行绘制（左缩进 16dp），行尾 chevron 只在可点击且无自定义 trailing 时出现。
- */
+/** 设置行支持禁用、可换行的说明文字和自定义行尾控件。 */
 @Composable
 internal fun IosSettingRow(
     title: String,
@@ -46,6 +45,19 @@ internal fun IosSettingRow(
     trailing: (@Composable () -> Unit)? = null,
     leading: (@Composable () -> Unit)? = null,
 ) {
+    if (supportsGlasmio) {
+        GlasmioListRow(
+            title = title,
+            subtitle = subtitle,
+            detail = detail,
+            enabled = enabled,
+            onClick = onClick,
+            leading = leading?.let { icon -> { Box(Modifier.padding(end = 8.dp)) { icon() } } },
+            trailing = trailing,
+            showTopSeparator = LocalMergedGlassCards.current,
+        )
+        return
+    }
     val colors = LocalGlassColors.current
     val merged = LocalMergedGlassCards.current
     Row(
@@ -136,7 +148,7 @@ internal fun SettingRowIcon(icon: ImageVector) {
         imageVector = icon,
         contentDescription = null,
         tint = LocalGroupedListIconColor.current ?: LocalGlassColors.current.accent,
-        modifier = Modifier.size(23.dp)
+        modifier = Modifier.size(24.dp)
     )
 }
 
@@ -147,7 +159,7 @@ internal fun SettingRowIcon(icon: ImageVector) {
 @Composable
 internal fun SettingRowLeading(icon: ImageVector?, systemName: String?) {
     when {
-        systemName != null -> SfIcon(systemName, null, size = 23.dp)
+        systemName != null -> SfIcon(systemName, null, size = 24.dp)
         icon != null -> SettingRowIcon(icon)
     }
 }

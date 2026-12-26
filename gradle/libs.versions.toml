@@ -32,7 +32,8 @@ androidx-lifecycle = "2.10.0"
 androidx-media3 = "1.10.1"
 androidx-core = "1.18.0"
 
-compose-bom = "2026.05.01"
+compose-bom = "2026.09.00"
+glasmio = "0.1.7"
 compose-destinations = "1.11.9"
 kyant-backdrop = "2.0.1"
 kyant-shapes = "1.2.1"
@@ -85,7 +86,9 @@ kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-
 kotlinx-collections-immutable = { group = "org.jetbrains.kotlinx", name = "kotlinx-collections-immutable", version.ref = "kotlinx-collections-immutable" }
 material-kolor = { group = "com.materialkolor", name = "material-kolor", version.ref = "material-kolor" }
 
-# Backdrop（MeiloX/Glasmio 同款玻璃材质库）
+# iOS 控件与兼容渲染
+glasmio-scaffold = { group = "io.github.neoruaa.glasmio", name = "glasmio-scaffold", version.ref = "glasmio" }
+glasmio-ui = { group = "io.github.neoruaa.glasmio", name = "glasmio-ui", version.ref = "glasmio" }
 kyant-backdrop = { group = "io.github.kyant0", name = "backdrop", version.ref = "kyant-backdrop" }
 kyant-shapes = { group = "io.github.kyant0", name = "shapes", version.ref = "kyant-shapes" }
 kyant-capsule = { group = "io.github.kyant0", name = "capsule", version.ref = "kyant-capsule" }

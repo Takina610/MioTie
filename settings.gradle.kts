@@ -37,3 +37,10 @@ refreshVersions {
 
 rootProject.name = "MioTie"
 include(":app")
+
+// Match MeiloX source builds when the sibling checkout is present. CI can opt out.
+val glasmioDir = file(providers.gradleProperty("glasmio.sourceDir").getOrElse("../Glasmio"))
+if (providers.gradleProperty("glasmio.source").orNull?.toBoolean()
+        ?: glasmioDir.resolve("settings.gradle.kts").isFile) {
+    includeBuild(glasmioDir)
+}

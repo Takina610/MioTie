@@ -63,7 +63,9 @@ kotlin {
 
 android {
     buildToolsVersion = "36.0.0"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
     defaultConfig {
         applicationId = "com.takina.miotie"
         minSdk = 23
@@ -198,7 +200,9 @@ dependencies {
     implementation(libs.material.kolor)
     implementation("androidx.compose.material3:material3")
 
-    // 悬浮底栏毛玻璃
+    // iOS 控件与兼容渲染
+    implementation(libs.glasmio.ui)
+    implementation(libs.glasmio.scaffold)
     implementation(libs.kyant.backdrop)
     implementation(libs.kyant.shapes)
     implementation(libs.kyant.capsule)

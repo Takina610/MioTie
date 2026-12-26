@@ -177,7 +177,7 @@ internal fun TipCard(text: AnnotatedString, modifier: Modifier = Modifier) {
 
 /**
  * 分组下方说明文字（对齐 iOS `List { Section { ... } footer: { Text(...) } }`）：
- * 与行一样左缩进 16dp，不再用独立 chip 底色。
+ * 与组内无图标行的文字左缘对齐。
  */
 @Composable
 internal fun GroupFooter(text: AnnotatedString, modifier: Modifier = Modifier) {
@@ -188,6 +188,6 @@ internal fun GroupFooter(text: AnnotatedString, modifier: Modifier = Modifier) {
         color = LocalGlassColors.current.secondaryContent,
         modifier = modifier
             .fillMaxWidth()
-            .padding(start = 32.dp, end = 32.dp, top = 6.dp),
+            .padding(start = 20.dp, end = 20.dp, top = 8.dp),
     )
 }

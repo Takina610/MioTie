@@ -8,6 +8,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import com.huanchengfly.tieba.post.ui.glass.GlassIconButton
+import com.huanchengfly.tieba.post.ui.glass.LocalProfileToolbarMoving
+import com.huanchengfly.tieba.post.ui.glass.SfIcon
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,7 +36,7 @@ import com.huanchengfly.tieba.post.utils.CuidUtils
 /**
  * 「我的」页面（对齐 MeiloX 的 iOS Lists 与设置页同一套规范）：
  * 固定顶栏 + 可折叠大标题，账号头部 + 分组列表。
- * 主界面「我的」标签页与底栏个人信息条进入的独立页共用同一份内容。
+ * 首页右上角头像打开的「我」页面内容。
  *
  * @param title 顶栏与大标题文案
  * @param onNavigateBack 非空时顶栏显示返回键；标签页形态传 null
@@ -60,13 +63,24 @@ fun UserPage(
         initial = null
     )
     val context = androidx.compose.ui.platform.LocalContext.current
+    val moving = LocalProfileToolbarMoving.current
 
     IosGlassPageScaffold(modifier = modifier) { background, snackbar ->
         com.huanchengfly.tieba.post.ui.glass.IosPinnedListPage(
             title = title,
             bottomPadding = com.huanchengfly.tieba.post.ui.page.main.LocalMainBottomInsets.current,
             showsLargeTitle = false,
-            onNavigateBack = onNavigateBack,
+            onNavigateBack = if (moving) null else onNavigateBack,
+            actions = {
+                if (!moving && onNavigateBack != null) {
+                    GlassIconButton(
+                        onClick = { viewModel.send(UserUiIntent.Refresh) },
+                        enabled = !isLoading,
+                    ) {
+                        SfIcon("arrow.clockwise", stringResource(R.string.title_refresh))
+                    }
+                }
+            },
             backgroundColor = background,
         ) {
             item {

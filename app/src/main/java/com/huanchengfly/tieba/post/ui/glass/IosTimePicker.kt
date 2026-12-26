@@ -1,5 +1,7 @@
 package com.huanchengfly.tieba.post.ui.glass
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
@@ -34,18 +36,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kyant.capsule.ContinuousRoundedRectangle
+import io.github.neoruaa.glasmio.ui.GlasmioBottomSheet
+import io.github.neoruaa.glasmio.ui.GlasmioPickerComponent
+import io.github.neoruaa.glasmio.ui.GlasmioPickerView
+import io.github.neoruaa.glasmio.ui.GlasmioSheetToolbarButton
 import kotlin.math.abs
 
 private val IosWheelItemHeight = 36.dp
 private val IosWheelHeight = 180.dp
 private val IosWheelColumnWidth = 72.dp
 
-/**
- * iOS 时间选择 sheet（照搬 Glasmio 的 sheet 结构）：
- * 顶部居中标题 + 右上角圆形 X 关闭按钮，中间时/分两列滚轮，
- * 底部一枚 50dp 胶囊主色「完成」按钮。
- * 滚轮按 36dp 行高吸顶，中央高亮条指示当前选中项。
- */
+/** 时、分双滚轮共用选择条，点击完成后才写入设置。 */
 @Composable
 fun IosTimePickerSheet(
     visible: Boolean,
@@ -55,8 +56,36 @@ fun IosTimePickerSheet(
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    if (!visible) return
     val (initialHour, initialMinute) = parseTime(initialTime)
+    if (supportsGlasmio) {
+        var hour by remember(visible) { mutableIntStateOf(initialHour) }
+        var minute by remember(visible) { mutableIntStateOf(initialMinute) }
+        val hours = remember { List(24) { "%02d".format(it) } }
+        val minutes = remember { List(60) { "%02d".format(it) } }
+        GlasmioBottomSheet(
+            onDismissRequest = onDismiss,
+            visible = visible,
+            title = title,
+            fitContent = true,
+        ) {
+            TimePickerContent(title, hour, minute, confirmLabel, onConfirm, onDismiss) {
+                GlasmioPickerView(
+                    components = listOf(
+                        GlasmioPickerComponent(hours, hour),
+                        GlasmioPickerComponent(minutes, minute),
+                    ),
+                    onSelectedRowChange = { column, row ->
+                        if (column == 0) hour = row else minute = row
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    rowHeight = IosWheelItemHeight,
+                    visibleRowCount = 5,
+                )
+            }
+        }
+        return
+    }
+    if (!visible) return
     val hourState = rememberLazyListState(initialFirstVisibleItemIndex = initialHour)
     val minuteState = rememberLazyListState(initialFirstVisibleItemIndex = initialMinute)
     val colors = LocalGlassColors.current
@@ -70,24 +99,7 @@ fun IosTimePickerSheet(
     }
 
     IosBottomSheet(onDismissRequest = onDismiss) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .padding(bottom = 28.dp)
-        ) {
-            Box(Modifier.fillMaxWidth().height(44.dp)) {
-                Text(
-                    title,
-                    style = IosTypography.headline,
-                    color = colors.content,
-                    modifier = Modifier.align(Alignment.Center),
-                )
-                IosSheetCloseButton(
-                    onClick = onDismiss,
-                    modifier = Modifier.align(Alignment.CenterEnd),
-                )
-            }
+        TimePickerContent(title, hour, minute, confirmLabel, onConfirm, onDismiss) {
             Box(
                 Modifier
                     .fillMaxWidth()
@@ -117,34 +129,62 @@ fun IosTimePickerSheet(
                     IosWheelColumn(state = minuteState, count = 60, itemHeightPx = itemHeightPx)
                 }
             }
-            Spacer(Modifier.height(4.dp))
+        }
+    }
+}
+
+@Composable
+private fun TimePickerContent(
+    title: String,
+    hour: Int,
+    minute: Int,
+    confirmLabel: String,
+    onConfirm: (String) -> Unit,
+    onDismiss: () -> Unit,
+    wheels: @Composable () -> Unit,
+) {
+    val colors = LocalGlassColors.current
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .padding(bottom = 28.dp)
+    ) {
+        Box(Modifier.fillMaxWidth().height(44.dp)) {
             Text(
-                text = "%02d:%02d".format(hour, minute),
-                style = IosTypography.subheadline,
-                color = colors.secondaryContent,
-                modifier = Modifier.align(Alignment.CenterHorizontally),
+                title,
+                style = IosTypography.headline,
+                color = colors.content,
+                modifier = Modifier.align(Alignment.Center),
             )
-            Spacer(Modifier.height(16.dp))
-            GlassButton(
-                onClick = {
-                    onConfirm(
-                        "%02d:%02d".format(
-                            hourState.currentIndex(itemHeightPx, 24),
-                            minuteState.currentIndex(itemHeightPx, 60),
-                        )
-                    )
-                    onDismiss()
-                },
-                modifier = Modifier.fillMaxWidth(),
-                emphasis = GlassEmphasis.Prominent,
-                height = 50.dp,
-            ) {
-                Text(
-                    confirmLabel,
-                    style = IosTypography.body,
-                    fontWeight = FontWeight.Medium,
-                )
-            }
+            IosSheetCloseButton(
+                onClick = onDismiss,
+                modifier = Modifier.align(Alignment.CenterEnd),
+            )
+        }
+        wheels()
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = "%02d:%02d".format(hour, minute),
+            style = IosTypography.subheadline,
+            color = colors.secondaryContent,
+            modifier = Modifier.align(Alignment.CenterHorizontally),
+        )
+        Spacer(Modifier.height(16.dp))
+        GlassButton(
+            onClick = {
+                onConfirm("%02d:%02d".format(hour, minute))
+                onDismiss()
+            },
+            modifier = Modifier.fillMaxWidth(),
+            emphasis = GlassEmphasis.Prominent,
+            height = 50.dp,
+        ) {
+            Text(
+                confirmLabel,
+                style = IosTypography.body,
+                fontWeight = FontWeight.Medium,
+            )
         }
     }
 }
@@ -155,6 +195,12 @@ fun IosSheetCloseButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    if (supportsGlasmio) {
+        GlasmioSheetToolbarButton(onClick = onClick, modifier = modifier) {
+            SfIcon("xmark", null, size = 20.dp)
+        }
+        return
+    }
     val colors = LocalGlassColors.current
     GlassSurface(
         modifier = modifier.size(LocalGlassDimensions.current.iconButtonSize),

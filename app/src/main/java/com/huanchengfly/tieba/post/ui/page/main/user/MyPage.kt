@@ -9,7 +9,7 @@ import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 
 /**
- * 「我的」独立页面：由底部个人信息条进入，复用标签页时期的完整内容
+ * 「我的」独立页面：由首页右上角头像进入，复用标签页时期的完整内容
  * （账号信息、收藏、历史、服务与设置入口），与设置页共用同一套 iOS Lists 布局。
  */
 @Destination

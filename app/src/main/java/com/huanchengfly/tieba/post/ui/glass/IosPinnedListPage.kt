@@ -344,6 +344,7 @@ fun IosPinnedPage(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     onNavigateBack: (() -> Unit)? = null,
+    separateActions: Boolean = false,
     actions: @Composable RowScope.() -> Unit = {},
     collapseProgress: () -> Float = { 1f },
     backgroundColor: Color? = null,
@@ -432,6 +433,7 @@ fun IosPinnedPage(
                             }
                         }
                     },
+                    separateActions = separateActions,
                     actions = actions,
                 )
             }

@@ -153,14 +153,13 @@ fun LoginPage(
                         )
                     }
                 },
-            ) { childBackdrop, close ->
+            ) { close ->
                 IosMenuItem(
                     title = stringResource(id = R.string.title_refresh),
                     onClick = {
                         webViewNavigator.reload()
                         close()
                     },
-                    backdrop = childBackdrop,
                 )
             }
         },

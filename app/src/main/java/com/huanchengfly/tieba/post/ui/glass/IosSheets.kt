@@ -1,5 +1,7 @@
 package com.huanchengfly.tieba.post.ui.glass
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -48,6 +50,11 @@ import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.backdrops.emptyBackdrop
 import com.kyant.capsule.ContinuousRoundedRectangle
 import com.kyant.shapes.Capsule
+import io.github.neoruaa.glasmio.ui.GlasmioActionSheetContent
+import io.github.neoruaa.glasmio.ui.GlasmioAlertButton
+import io.github.neoruaa.glasmio.ui.GlasmioAlertButtonRole
+import io.github.neoruaa.glasmio.ui.GlasmioBottomSheet
+import io.github.neoruaa.glasmio.ui.GlasmioListRow
 
 /** Figma 10525:1632：大 sheet 的顶角 34dp、底角 58dp。 */
 val IosModalSheetShape: Shape = ContinuousRoundedRectangle(
@@ -68,6 +75,15 @@ fun IosBottomSheet(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    if (supportsGlasmio) {
+        GlasmioBottomSheet(
+            onDismissRequest = onDismissRequest,
+            modifier = modifier,
+            fitContent = true,
+            content = content,
+        )
+        return
+    }
     val colors = LocalGlassColors.current
     val animationScope = rememberCoroutineScope()
     val interactiveHighlight = remember(animationScope) {
@@ -206,10 +222,7 @@ fun IosSheetSurface(
     )
 }
 
-/**
- * iOS 单选 action sheet（照搬 Glasmio `GlasmioActionSheet` 的结构）：
- * 居中的分组标题 + 一张选项卡片 + 独立的取消胶囊。
- */
+/** 单选面板支持滚动选项列表和取消操作。 */
 @Composable
 fun IosChoiceSheet(
     visible: Boolean,
@@ -220,6 +233,41 @@ fun IosChoiceSheet(
     onDismiss: () -> Unit,
     cancelLabel: String,
 ) {
+    if (supportsGlasmio) {
+        GlasmioBottomSheet(
+            onDismissRequest = onDismiss,
+            visible = visible,
+            title = title,
+            fitContent = true,
+        ) {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                GlasmioActionSheetContent(title = title) {
+                    options.forEachIndexed { index, (value, label) ->
+                        GlasmioListRow(
+                            title = label,
+                            showTopSeparator = index != 0,
+                            onClick = {
+                                onSelect(value)
+                                onDismiss()
+                            },
+                            trailing = {
+                                if (value == selected) {
+                                    SfIcon("checkmark", null, size = 20.dp, tint = LocalGlassColors.current.accent)
+                                }
+                            },
+                        )
+                    }
+                }
+                GlasmioAlertButton(
+                    text = cancelLabel,
+                    onClick = onDismiss,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 18.dp),
+                    role = GlasmioAlertButtonRole.Cancel,
+                )
+            }
+        }
+        return
+    }
     if (!visible) return
     val colors = LocalGlassColors.current
     IosBottomSheet(onDismissRequest = onDismiss) {

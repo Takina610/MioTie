@@ -1,5 +1,8 @@
 package com.huanchengfly.tieba.post.ui.page.main
 
+import androidx.compose.ui.unit.Velocity
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
@@ -25,7 +28,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -67,7 +69,6 @@ import com.huanchengfly.tieba.post.ui.common.windowsizeclass.WindowWidthSizeClas
 import com.huanchengfly.tieba.post.ui.glass.recordBackdropSource
 import com.huanchengfly.tieba.post.ui.glass.rememberRecordedBackdrop
 import com.huanchengfly.tieba.post.ui.page.ProvideNavigator
-import com.huanchengfly.tieba.post.ui.page.destinations.MyPageDestination
 import com.huanchengfly.tieba.post.ui.page.destinations.SearchPageDestination
 import com.huanchengfly.tieba.post.ui.page.main.explore.ExplorePage
 import com.huanchengfly.tieba.post.ui.page.main.home.HomePage
@@ -160,29 +161,9 @@ fun MainPage(
         key = intPreferencesKey("defaultStart"),
         defaultValue = LocalContext.current.appPreferences.defaultStart
     )
-    val pageCount by remember {
-        derivedStateOf {
-            if (hideExplore) 3 else 4
-        }
-    }
-    var currentPosition by rememberSaveable {
-        mutableIntStateOf(if (hideExplore && defaultStart > 0) defaultStart - 1 else defaultStart)
-    }
-
-    val onChangePosition: (Int) -> Unit = { currentPosition = it }
-
-    // 启动屏就绪兜底：起始页非首页时（动态/消息/我的），
-    // HomePage 不会组合、无法触发 markReady，此处补位避免启动屏只能等超时退场
-    LaunchedEffect(Unit) {
-        if (currentPosition != 0) {
-            SplashState.markReady()
-        }
-    }
-
-    LaunchedEffect(hideExplore) {
-        if (currentPosition == 3 && hideExplore) {
-            currentPosition = 2
-        }
+    // Persist the destination, since hiding Explore changes the indices of the last two tabs.
+    var selectedTabId by rememberSaveable {
+        mutableStateOf(initialMainTab(defaultStart, hideExplore))
     }
 
     val homeViewModel = if (account != null) {
@@ -203,7 +184,7 @@ fun MainPage(
                             viewModel = homeViewModel,
                             canOpenExplore = !LocalContext.current.appPreferences.hideExplore
                         ) {
-                            onChangePosition(1)
+                            selectedTabId = "explore"
                         }
                     }
                 ),
@@ -246,6 +227,14 @@ fun MainPage(
             ).toImmutableList()
         }
     }
+    val tabIds = remember(navigationItems) { navigationItems.map { it.id } }
+    val currentPosition = mainTabPosition(selectedTabId, tabIds)
+    val onChangePosition: (Int) -> Unit = { selectedTabId = tabIds[it] }
+
+    LaunchedEffect(Unit) {
+        if (currentPosition != 0) SplashState.markReady()
+    }
+
     val navigationType by remember {
         derivedStateOf {
             when (windowWidthSizeClass) {
@@ -303,6 +292,10 @@ fun MainPage(
         key = booleanPreferencesKey("floatingBottomNav"),
         defaultValue = LocalContext.current.appPreferences.floatingBottomNav
     )
+    val mergeSearch by rememberPreferenceAsState(
+        key = booleanPreferencesKey("mergeNavigationSearch"),
+        defaultValue = false
+    )
     val keepBottomBarExpanded by rememberPreferenceAsState(
         key = booleanPreferencesKey("keepBottomBarExpanded"),
         defaultValue = LocalContext.current.appPreferences.keepBottomBarExpanded
@@ -312,31 +305,48 @@ fun MainPage(
     val saveableStateHolder = rememberSaveableStateHolder()
     // 真悬浮布局:胶囊叠于内容之上,内容 edge-to-edge;经典贴底/Rail 模式沿用 Scaffold 避让
     val floatingLayout = navigationType == MainNavigationType.BOTTOM_NAVIGATION && floatingBottomNav
-    // 滚动下沉（对齐 MeiloX 1.55.1 NavigationBar）：10f 阈值；固定展开开启时不收放；
-    // 切 tab / 路由变化都不重置形态，只有点击下沉钮或打开固定开关才重新展开。
+    // 只统计列表实际消费的距离，拖动标签、横向翻页和程序定位不触发收放。
     var bottomBarsExpanded by rememberSaveable { mutableStateOf(true) }
-    val keepBottomBarExpandedState = rememberUpdatedState(keepBottomBarExpanded)
-    val nestedScrollConnection = remember(floatingLayout) {
+    val threshold = with(LocalDensity.current) { 64.dp.toPx() }
+    val scrollHint = remember { mutableFloatStateOf(0f) }
+    val nestedScrollConnection = remember(floatingLayout, keepBottomBarExpanded, threshold, currentPosition) {
         object : NestedScrollConnection {
-            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                if (!floatingLayout) return Offset.Zero
-                // 「固定底部标签栏」开启时滚动不再收放底栏（对齐 MeiloX）
-                if (keepBottomBarExpandedState.value) return Offset.Zero
-                if (available.y < -10f) bottomBarsExpanded = false
-                if (available.y > 10f) bottomBarsExpanded = true
+            private var distance = 0f
+            private var dragging = false
+
+            override fun onPostScroll(
+                consumed: Offset,
+                available: Offset,
+                source: NestedScrollSource,
+            ): Offset {
+                if (!floatingLayout || keepBottomBarExpanded) return Offset.Zero
+                if (source == NestedScrollSource.UserInput) dragging = true
+                if (!dragging) return Offset.Zero
+                val delta = if (bottomBarsExpanded) -consumed.y else consumed.y
+                distance = (distance + delta).coerceAtLeast(0f)
+                if (distance >= threshold || (!bottomBarsExpanded && available.y > 0f)) {
+                    bottomBarsExpanded = !bottomBarsExpanded
+                    distance = 0f
+                    dragging = false
+                }
+                scrollHint.floatValue = if (bottomBarsExpanded) distance / threshold else 0f
                 return Offset.Zero
+            }
+
+            override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+                dragging = false
+                distance = 0f
+                scrollHint.floatValue = 0f
+                return Velocity.Zero
             }
         }
     }
+    LaunchedEffect(nestedScrollConnection) { scrollHint.floatValue = 0f }
     LaunchedEffect(keepBottomBarExpanded) {
         if (keepBottomBarExpanded) bottomBarsExpanded = true
     }
-    // M2 Scaffold 不做系统 insets 避让(contentWindowInsets 传的是全 0),悬浮模式下底部
-    // 悬浮区(个人信息条 + 导航胶囊)需在此统一补足:呼吸位 = 悬浮区总高 + 呼吸(8dp) + 系统导航栏,
-    // 列表末项才能完整滚出胶囊,加载提示胶囊也停在这条线上。
+    // 悬浮底栏与系统导航栏共用底边距，列表只需避让两者中的较大值。
     val navigationBarsInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    // 个人信息条始终进入「我」页面（未登录也在页面内引导登录）
-    val onUserClick: () -> Unit = { navigator.navigate(MyPageDestination) }
     // 对齐 MeiloX：搜索钮只负责把搜索页入栈一次并请求聚焦
     val navController = LocalNavController.current
     val currentBackStackEntry by navController.currentBackStackEntryAsState()
@@ -358,14 +368,15 @@ fun MainPage(
             // 收缩态只露出 44dp 圆钮；提示胶囊贴着当前可见的底栏上沿停靠
             val bottomBarsCompact = !bottomBarsExpanded && !keepBottomBarExpanded
             // 系统导航栏 inset 由 IosToastHost 的 navigationBarsPadding 补，避免重复叠加
+            val overlappingMargin = minOf(MainBottomBarMargin, navigationBarsInset)
             val toastBottomInset = when {
                 !floatingLayout -> 0.dp
-                bottomBarsCompact -> MainBottomCompactOverlayHeight + 8.dp
-                else -> MainBottomBreathing
+                bottomBarsCompact -> MainBottomCompactOverlayHeight + 8.dp - overlappingMargin
+                else -> MainBottomBreathing - overlappingMargin
             }
             CompositionLocalProvider(
                 LocalMainBottomInsets provides if (floatingLayout) {
-                    MainBottomBreathing + navigationBarsInset
+                    MainBottomBreathing + navigationBarsInset - overlappingMargin
                 } else 0.dp,
                 LocalMainBottomToastInset provides toastBottomInset,
             ) {
@@ -378,20 +389,13 @@ fun MainPage(
                         AnimatedVisibility(
                             visible = navigationType == MainNavigationType.BOTTOM_NAVIGATION && !floatingBottomNav
                         ) {
-                            Column {
-                                MainUserInfoRow(
-                                    account = account,
-                                    onClick = onUserClick,
-                                    themeColors = themeColors,
-                                )
-                                BottomNavigation(
-                                    currentPosition = currentPosition,
-                                    onChangePosition = onChangePosition,
-                                    onReselected = onReselected,
-                                    navigationItems = navigationItems,
-                                    themeColors = themeColors,
-                                )
-                            }
+                            BottomNavigation(
+                                currentPosition = currentPosition,
+                                onChangePosition = onChangePosition,
+                                onReselected = onReselected,
+                                navigationItems = navigationItems,
+                                themeColors = themeColors,
+                            )
                         }
                     }
                 ) { paddingValues ->
@@ -404,7 +408,7 @@ fun MainPage(
                             currentId = navigationItems.getOrElse(currentPosition) {
                                 navigationItems.last()
                             }.id,
-                            pageIds = navigationItems.map { it.id },
+                            pageIds = tabIds,
                             saveableStateHolder = saveableStateHolder,
                             modifier = Modifier
                                 .fillMaxSize()
@@ -423,15 +427,16 @@ fun MainPage(
                             // 下沉形态不因路由切换重置。
                             Box(modifier = Modifier.align(Alignment.BottomCenter)) {
                                 MainBottomBars(
-                                    account = account,
                                     currentPosition = currentPosition,
                                     onChangePosition = onChangePosition,
+                                    onReselected = onReselected,
                                     onExpand = { bottomBarsExpanded = true },
                                     navigationItems = navigationItems,
                                     backdrop = dockBackdrop,
-                                    onUserClick = onUserClick,
                                     onSearchClick = onSearchClick,
-                                    compact = !bottomBarsExpanded && !keepBottomBarExpanded,
+                                    compact = bottomBarsCompact,
+                                    mergeSearch = mergeSearch,
+                                    scrollHint = scrollHint,
                                     themeColors = themeColors,
                                 )
                             }
@@ -442,7 +447,7 @@ fun MainPage(
         }
     }
     BackHandler(enabled = currentPosition != 0) {
-        currentPosition = 0
+        selectedTabId = "home"
     }
 }
 

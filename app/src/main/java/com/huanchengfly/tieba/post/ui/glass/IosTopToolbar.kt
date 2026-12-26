@@ -2,13 +2,9 @@ package com.huanchengfly.tieba.post.ui.glass
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
-import com.kyant.shapes.Capsule
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -16,6 +12,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,22 +26,57 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.kyant.shapes.Capsule
+import io.github.neoruaa.glasmio.glass.GlasmioBackdropProvider
+import io.github.neoruaa.glasmio.glass.GlasmioToolbarActionGroup
+import io.github.neoruaa.glasmio.glass.GlasmioToolbarActionStyle
+import io.github.neoruaa.glasmio.ui.GlasmioScrollableTabRow
+import io.github.neoruaa.glasmio.ui.GlasmioTopBar
+import io.github.neoruaa.glasmio.ui.GlasmioTopBarStyle
 
-/**
- * iOS 顶栏（照抄 MeiloX 1.55.1 `Ios27Components.IosTopToolbar`）：
- * 标题按左右按钮宽度光学居中，大标题折叠时随 [collapseProgress] 缩放淡出。
- */
+/** 顶栏与页面共享大标题折叠进度。 */
 enum class IosTopBarStyle { Default, CompactLargeTitle, LargeTitle, TwoLine, TwoLineLeading }
 
 enum class IosBottomToolbarStyle { Text, Symbols, Search }
 
 private val IosTopToolbarActionGap = 8.dp
+
+/** 局部合并相邻按钮，保留每个按钮的点击区域。 */
+@Composable
+internal fun MergedToolbarActions(content: @Composable RowScope.() -> Unit) {
+    if (supportsGlasmio) {
+        GlasmioToolbarActionGroup(style = GlasmioToolbarActionStyle.Merged, content = content)
+    } else {
+        GlassSurface(shape = Capsule()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(IosTopToolbarActionGap), content = content)
+        }
+    }
+}
+
+@Composable
+internal fun ToolbarActionButton(
+    onClick: () -> Unit,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    if (supportsGlasmio) {
+        GlassIconButton(onClick = onClick, content = content)
+    } else {
+        Box(
+            modifier = Modifier.size(LocalGlassDimensions.current.iconButtonSize)
+                .clickable(role = Role.Button, onClick = onClick),
+            contentAlignment = Alignment.Center,
+            content = content,
+        )
+    }
+}
 
 /** The five top-toolbar variants from Figma node 5661:41970. */
 @Composable
@@ -53,8 +87,34 @@ fun IosTopToolbar(
     style: IosTopBarStyle = IosTopBarStyle.Default,
     collapseProgress: () -> Float = { 1f },
     navigation: (@Composable () -> Unit)? = null,
+    separateActions: Boolean = false,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
+    if (supportsGlasmio) {
+        GlasmioBackdropProvider(LocalGlassBackdrop.current.asGlasmioBackdrop()) {
+            GlasmioTopBar(
+                title = title,
+                modifier = modifier,
+                subtitle = subtitle,
+                style = when (style) {
+                    IosTopBarStyle.Default -> GlasmioTopBarStyle.Default
+                    IosTopBarStyle.CompactLargeTitle -> GlasmioTopBarStyle.CompactLargeTitle
+                    IosTopBarStyle.LargeTitle -> GlasmioTopBarStyle.LargeTitle
+                    IosTopBarStyle.TwoLine -> GlasmioTopBarStyle.TwoLine
+                    IosTopBarStyle.TwoLineLeading -> GlasmioTopBarStyle.TwoLineLeading
+                },
+                collapseProgressProvider = collapseProgress,
+                navigation = navigation,
+                actionsStyle = if (separateActions) {
+                    GlasmioToolbarActionStyle.Separated
+                } else {
+                    GlasmioToolbarActionStyle.Merged
+                },
+                actions = actions,
+            )
+        }
+        return
+    }
     CompositionLocalProvider(
         LocalGlassSurfaceBrightness provides 1f,
         LocalGlassSurfaceStyle provides GlassSurfaceStyle.Navigation,
@@ -148,10 +208,7 @@ fun IosTopToolbar(
     }
 }
 
-/**
- * 胶囊分段选择（照抄 MeiloX 1.55.1 `IosScrollableTabRow`）：
- * 选中项用强调色填充、白字，其余用 iOS 分段控件底色。
- */
+/** 可横向滚动的胶囊标签。 */
 @Composable
 fun <T> IosScrollableTabRow(
     items: List<Pair<T, String>>,
@@ -159,6 +216,10 @@ fun <T> IosScrollableTabRow(
     onSelected: (T) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    if (supportsGlasmio) {
+        GlasmioScrollableTabRow(items, selected, onSelected, modifier)
+        return
+    }
     val colors = LocalGlassColors.current
     LazyRow(
         modifier = modifier,

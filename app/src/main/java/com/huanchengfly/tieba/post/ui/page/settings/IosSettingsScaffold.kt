@@ -37,6 +37,7 @@ import com.huanchengfly.tieba.post.ui.glass.IosToastHost
 import com.huanchengfly.tieba.post.ui.glass.IosTypography
 import com.huanchengfly.tieba.post.ui.glass.LocalGlassBackdrop
 import com.huanchengfly.tieba.post.ui.glass.LocalGlassColors
+import com.huanchengfly.tieba.post.ui.glass.MioGlassHost
 import com.huanchengfly.tieba.post.ui.glass.defaultGlassColors
 import com.huanchengfly.tieba.post.ui.page.main.LocalMainBottomInsets
 import com.huanchengfly.tieba.post.ui.page.main.LocalMainBottomToastInset
@@ -209,8 +210,10 @@ internal fun IosGlassPageScaffold(
         LocalGlassBackdrop provides contentBackdrop,
         LocalSnackbarHostState provides scaffoldState.snackbarHostState,
     ) {
-        Box(modifier.fillMaxSize()) {
-            content(pageBackground, scaffoldState.snackbarHostState)
+        MioGlassHost {
+            Box(modifier.fillMaxSize()) {
+                content(pageBackground, scaffoldState.snackbarHostState)
+            }
         }
     }
 }
@@ -222,7 +225,7 @@ internal fun SettingsSectionTitle(title: String) {
         title,
         style = IosTypography.subheadline,
         color = LocalGlassColors.current.secondaryContent,
-        modifier = Modifier.padding(top = 12.dp, start = 16.dp),
+        modifier = Modifier.padding(top = 12.dp, start = 20.dp),
     )
 }
 

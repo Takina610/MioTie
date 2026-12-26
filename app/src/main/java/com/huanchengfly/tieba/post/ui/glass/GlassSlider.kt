@@ -53,10 +53,10 @@ import com.kyant.backdrop.shadow.InnerShadow
 import com.kyant.backdrop.shadow.Shadow
 import com.kyant.shapes.Capsule
 import com.huanchengfly.tieba.post.ui.liquidglass.DampedDragAnimation
+import io.github.neoruaa.glasmio.ui.GlasmioSlider
 
 /**
- * iOS 液体玻璃滑块（照抄 MeiloX 1.55.1 的 `GlasmioSlider`）：
- * 6dp 轨道 + 40×24dp 可拖动玻璃滑块，拖动时直接跟手、松手才回弹。
+ * iOS 液态玻璃滑块。
  *
  * [value] 由调用方持有；进度回写是异步的（写盘/重启类设置）时，
  * 应由调用方保留一份本地草稿值，否则拖动中会被旧值拉回去。
@@ -74,6 +74,23 @@ fun GlassSlider(
     backdrop: Backdrop = LocalGlassBackdrop.current,
     onValueChangeFinished: ((Float) -> Unit)? = null,
 ) {
+    if (supportsGlasmio) {
+        // A tap can update and finish in the same frame, before the caller recomposes.
+        var lastValue by remember(value, valueRange, enabled) { mutableFloatStateOf(value.coerceIn(valueRange)) }
+        GlasmioSlider(
+            value = value,
+            onValueChange = {
+                lastValue = it
+                onValueChange(it)
+            },
+            modifier = modifier,
+            valueRange = valueRange,
+            enabled = enabled,
+            minimumTrackTintColor = LocalGlassColors.current.accent,
+            onValueChangeFinished = { onValueChangeFinished?.invoke(lastValue) },
+        )
+        return
+    }
     require(value.isFinite()) { "Slider value must be finite." }
     require(
         valueRange.start.isFinite() && valueRange.endInclusive.isFinite() &&

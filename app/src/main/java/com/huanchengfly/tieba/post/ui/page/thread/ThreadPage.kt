@@ -1306,7 +1306,7 @@ fun ThreadPage(
 
     ProvideNavigator(navigator = navigator) {
         StateScreen(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().background(MaterialTheme.colors.background),
             isEmpty = isEmpty,
             isError = isError,
             isLoading = isRefreshing,

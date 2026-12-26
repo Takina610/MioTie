@@ -41,11 +41,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.kyant.capsule.ContinuousRoundedRectangle
+import io.github.neoruaa.glasmio.ui.GlasmioAlertButtonRole
+import io.github.neoruaa.glasmio.ui.GlasmioAlertButtonSpec
+import io.github.neoruaa.glasmio.ui.GlasmioAlertDialog
+import io.github.neoruaa.glasmio.ui.GlasmioAlertFieldGroup
+import io.github.neoruaa.glasmio.ui.GlasmioAlertTextField
 
-/**
- * iOS 表单弹窗（照搬 Glasmio `GlasmioAlertDialog` + `GlasmioAlertTextField`）：
- * 居中 300dp 玻璃卡片、26dp 圆角输入组、底部并排 48dp 胶囊按钮。
- */
+/** 输入框和确认按钮共用非空校验。 */
 @Composable
 fun IosInputDialog(
     visible: Boolean,
@@ -60,6 +62,46 @@ fun IosInputDialog(
     placeholder: String? = null,
     extraContent: @Composable ColumnScope.() -> Unit = {},
 ) {
+    if (supportsGlasmio) {
+        var value by remember { mutableStateOf(TextFieldValue(initialValue)) }
+        val focusRequester = remember { FocusRequester() }
+        val confirm = {
+            if (value.text.isNotBlank()) {
+                onConfirm(value.text)
+                onDismiss()
+            }
+        }
+        GlasmioAlertDialog(
+            visible = visible,
+            onDismissRequest = onDismiss,
+            title = title,
+            message = message,
+            modifier = modifier,
+            buttons = listOf(
+                GlasmioAlertButtonSpec(cancelLabel, onDismiss, GlasmioAlertButtonRole.Cancel),
+                GlasmioAlertButtonSpec(confirmLabel, confirm, enabled = value.text.isNotBlank()),
+            ),
+        ) {
+            GlasmioAlertFieldGroup {
+                GlasmioAlertTextField(
+                    value = value,
+                    onValueChange = { value = it },
+                    placeholder = placeholder,
+                    modifier = Modifier.focusRequester(focusRequester),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { confirm() }),
+                )
+            }
+            extraContent()
+            LaunchedEffect(visible) {
+                if (visible) {
+                    value = TextFieldValue(initialValue)
+                    focusRequester.requestFocus()
+                }
+            }
+        }
+        return
+    }
     if (!visible) return
     val colors = LocalGlassColors.current
     val appearance = LocalGlassAppearance.current

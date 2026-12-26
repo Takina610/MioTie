@@ -65,6 +65,9 @@ import com.kyant.backdrop.shadow.Shadow
 import com.kyant.capsule.ContinuousRoundedRectangle
 import com.kyant.shapes.Capsule
 import com.huanchengfly.tieba.post.ui.liquidglass.InteractiveHighlight
+import io.github.neoruaa.glasmio.glass.GlassEmphasis as GlasmioEmphasis
+import io.github.neoruaa.glasmio.ui.GlasmioButton
+import io.github.neoruaa.glasmio.ui.GlasmioIconButton
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -77,6 +80,11 @@ data class GlassPressHighlight(val progress: Float = 0f, val position: Offset = 
 enum class GlassEmphasis {
     Regular,
     Prominent,
+}
+
+private fun GlassEmphasis.toGlasmio() = when (this) {
+    GlassEmphasis.Regular -> GlasmioEmphasis.Regular
+    GlassEmphasis.Prominent -> GlasmioEmphasis.Prominent
 }
 
 enum class GlassSurfaceStyle {
@@ -725,6 +733,17 @@ fun GlassButton(
     height: Dp = LocalGlassDimensions.current.controlHeight,
     content: @Composable RowScope.() -> Unit,
 ) {
+    if (supportsGlasmio) {
+        GlasmioButton(
+            onClick = onClick,
+            modifier = modifier.height(height),
+            navigationSurfaceColor = navigationSurfaceColor,
+            enabled = enabled,
+            emphasis = emphasis.toGlasmio(),
+            content = content,
+        )
+        return
+    }
     GlassSurface(
         modifier = modifier.height(height),
         backdrop = backdrop,
@@ -758,6 +777,21 @@ fun GlassIconButton(
     morphCaptureWidth: Dp? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
+    if (supportsGlasmio) {
+        GlasmioIconButton(
+            onClick = onClick,
+            modifier = modifier,
+            navigationSurfaceColor = navigationSurfaceColor,
+            navigationSurfaceAlphaMultiplier = navigationSurfaceAlphaMultiplier,
+            enabled = enabled,
+            emphasis = emphasis.toGlasmio(),
+            sampleBackdrop = sampleBackdrop,
+            morphProgress = morphProgress,
+            morphCaptureWidth = morphCaptureWidth,
+            content = content,
+        )
+        return
+    }
     GlassSurface(
         modifier = modifier.size(LocalGlassDimensions.current.iconButtonSize),
         backdrop = backdrop,

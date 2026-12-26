@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/logo.png?v=1.1.1" width="128" alt="MioTie Logo" />
+  <img src="docs/images/logo.png?v=1.1.2" width="128" alt="MioTie Logo" />
 </p>
 
 <h1 align="center">MioTie</h1>
@@ -33,6 +33,7 @@ MioTie fork 自 [makise2060/FluxTie](https://github.com/makise2060/FluxTie)，�
 - **双阶段流体启动**：系统启动屏与 Compose 启动覆盖层衔接，双水滴、贴字与星石构成完整启动动效。
 - **官方贴字新标**：参考贴吧 12.0 MEUX 字形重构“贴”字图标，并同步替换应用内主要图标资源。
 - **MaterialKolor 种子配色**：14 个预置种子色、自定义取色、9 种配色风格、浅色/深色/AMOLED 纯黑与 Android 12+ 系统取色。
+- **iOS 风格控件**：参考 [MeiloX 2.0.2](https://github.com/MeiloX/MeiloX/releases/tag/2.0.2) 的[布局与交互](https://github.com/MeiloX/MeiloX/blob/2.0.2/docs/glasmio-integration.md)，在 Android 12 及以上使用 [Glasmio](https://github.com/NEORUAA/Glasmio) 的顶栏、搜索栏、设置列表、菜单、弹窗、开关、滑块与选择器。Android 6–11 保留应用内兼容控件。
 - **真悬浮底栏**：毛玻璃 Dock 悬浮于内容之上，支持按住拖拽、跟手预览、就近切换与触感反馈；低版本系统自动降级。
 - **个人表情包**：收藏与 DIY 表情支持云端同步，可在编辑器、帖子和评论中直接渲染。
 - **应用内更新**：检查、更新日志、下载进度、取消、系统安装与“忽略当前版本”一站式完成。
@@ -50,20 +51,33 @@ MioTie fork 自 [makise2060/FluxTie](https://github.com/makise2060/FluxTie)，�
 | 图片体验 | 传统图片加载与查看 | Sketch 加载、缩略图占位、crossfade 与 ZoomImage 大图预览 |
 | 表情能力 | 基础表情与收藏 | 收藏/DIY 云端同步、编辑器渲染、长按预览与帖子评论展示 |
 | 应用更新 | 以手动下载安装为主 | GitHub Releases 检查、下载、安装与版本忽略 |
-| 工具链 | AGP 8.13、Gradle 8.14、compileSdk 36 | AGP 9.4、Gradle 9.7、Kotlin 2.3、compileSdk/targetSdk 37 |
+| 工具链 | AGP 8.13、Gradle 8.14、compileSdk 36 | AGP 9.4、Gradle 9.7、Kotlin 2.3、compileSdk 37.1、targetSdk 37 |
 | 应用共存 | <code>com.huanchengfly.tieba.post</code> | <code>com.takina.miotie</code>，可与原版、官方客户端及 FluxTie 共存 |
 
 签到、多账号、发帖回帖、收藏、屏蔽、浏览记录、内置日志查看器等上游能力继续保留，并在新界面中逐步统一交互与视觉。
 
 ## 构建
 
-要求 **JDK 17+**、Android SDK 与可执行 Gradle Wrapper 的环境。
+要求 **JDK 17+**、Android SDK Platform 37.1 与可执行 Gradle Wrapper 的环境。
 
 ~~~bash
 git clone https://github.com/Takina610/MioTie.git
 cd MioTie
 ./gradlew assembleDebug
 ~~~
+
+### 使用与 MeiloX 相同的 Glasmio 源码构建方式
+
+MioTie 优先使用同级目录 `../Glasmio` 的源码。没有该目录时使用 Maven 版 0.1.7。以下命令在 MioTie 根目录执行，适用于尚未克隆 Glasmio 的环境。需要 Python 3、NDK 27.1.12297006 和 CMake 3.22.1。
+
+~~~bash
+git clone https://github.com/NEORUAA/Glasmio.git ../Glasmio
+git -C ../Glasmio checkout 90171641c3e46b18d0a06e596c5c57627918a1a4
+git -C ../Glasmio apply ../MioTie/docs/glasmio-jdk17.patch
+./gradlew :app:assembleDebug -Pglasmio.source=true
+~~~
+
+[构建补丁](docs/glasmio-jdk17.patch) 对齐本项目的 AGP、JDK 和 Windows 上的 Python 命令。使用 `-Pglasmio.sourceDir=路径` 指定其他源码目录，或用 `-Pglasmio.source=false` 切回 Maven 版本。
 
 Debug APK 输出位置：
 
@@ -90,11 +104,12 @@ release 构建只接受 <code>keystore.properties</code> 中配置的正式签�
 
 - Kotlin 2.3
 - Jetpack Compose（Material 2 组件基座 + MaterialKolor 动态配色）
+- [Glasmio UI 0.1.7](https://central.sonatype.com/artifact/io.github.neoruaa.glasmio/glasmio-ui/0.1.7)和 [Glasmio Scaffold](https://github.com/NEORUAA/Glasmio/tree/90171641c3e46b18d0a06e596c5c57627918a1a4/glasmio-scaffold)（iOS 风格控件、底栏与搜索按钮的液态玻璃融合）
 - Hilt、KSP、手写 MVI
 - Retrofit、OkHttp、Wire
 - Room、DataStore、kotlinx.serialization
 - Sketch、ZoomImage
-- AGP 9.4、Gradle 9.7、compileSdk/targetSdk 37
+- AGP 9.4、Gradle 9.7、compileSdk 37.1、targetSdk 37
 
 ## 开源边界与安全说明
 
@@ -110,8 +125,8 @@ release 构建只接受 <code>keystore.properties</code> 中配置的正式签�
 - [zzc10086/TiebaLite](https://github.com/zzc10086/TiebaLite)：上游所基于的 4.0-dev 分支。
 - [Lingyan000/fluxdo](https://github.com/Lingyan000/fluxdo)：外观与界面设计参考。
 - [appshubcc/Bettbox](https://github.com/appshubcc/Bettbox)：设置页与底栏交互设计参考。
-- **MeiloX**：iOS 风格的布局、转场与排版参考，首页顶栏、设置页 iOS Lists 布局、玻璃搜索工具栏与底部玻璃导航均对齐其实现。
-- **Glasmio**：液态玻璃控件的移植来源，弹窗、Action Sheet、分段控件、开关、滑块与取色器均按其结构逐行移植。
+- [**MeiloX**](https://github.com/MeiloX/MeiloX)：首页顶栏、设置列表、搜索工具栏、底部导航与页面转场的设计参考。
+- [**Glasmio**](https://github.com/NEORUAA/Glasmio)：提供 iOS 风格的液态玻璃控件，也是低版本 Android 兼容实现的参考来源。
 - [aiotieba](https://github.com/Starry-OvO/aiotieba) 与 [tbclient.protobuf](https://github.com/n0099/tbclient.protobuf)：贴吧协议研究参考。
 
 ## License

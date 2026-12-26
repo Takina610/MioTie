@@ -71,7 +71,7 @@ enum class LayoutType {
 
 /**
  * 真悬浮底栏模式下,内容列表需要预留的底部呼吸位:
- * 个人信息条 + 导航胶囊 + 层间距 + 底边距(= [MainBottomOverlayHeight]) + 呼吸 8dp。
+ * 导航胶囊 + 底边距(= [MainBottomOverlayHeight]) + 呼吸 8dp。
  * 系统导航栏避让不在此常量内,由 MainPage 统一加进 [LocalMainBottomInsets]。
  * 经典贴底模式 / Rail 抽屉模式为 0.dp(沿用 Scaffold paddingValues 避让)。
  */
@@ -86,7 +86,7 @@ val LocalMainBottomInsets = staticCompositionLocalOf { 0.dp }
 
 /**
  * 底部浮层提示（iOS toast）的避让高度：随底栏收缩/展开变化。
- * 展开态按个人信息条 + 导航胶囊 + 底边距 + 呼吸位计算；收缩态只避让 44dp 圆钮与底边距；
+ * 展开时避让导航胶囊，收起时避让两侧圆钮，均保留底边距与呼吸位。
  * 非悬浮模式 / 独立页面为 0.dp。
  */
 val LocalMainBottomToastInset = staticCompositionLocalOf { 0.dp }

@@ -41,6 +41,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.kyant.capsule.ContinuousRoundedRectangle
+import io.github.neoruaa.glasmio.ui.GlasmioColorPicker
+import io.github.neoruaa.glasmio.ui.GlasmioColorPickerLabels
 import kotlin.math.roundToInt
 
 /** 取色器分段的可本地化文案。 */
@@ -65,10 +67,7 @@ private val IosColorGrid = listOf(
     listOf(0xFFCBF0FF, 0xFFD2E2FE, 0xFFD8C9FE, 0xFFEFCAFE, 0xFFF9D3E0, 0xFFFFDAD8, 0xFFFFE2D6, 0xFFFEECD4, 0xFFFEF1D5, 0xFFFDFBDD, 0xFFF6FADB, 0xFFDEEED4),
 ).map { row -> row.map(::Color) }
 
-/**
- * iOS 取色器（照搬 Glasmio `GlasmioColorPicker`）：
- * 色板 / 光谱 / RGB 滑杆三种模式 + 透明度 + 快捷色，底部 sheet 承载。
- */
+/** 取色器支持色板、光谱、RGB 滑杆和透明度。 */
 @Composable
 fun IosColorPicker(
     visible: Boolean,
@@ -78,6 +77,17 @@ fun IosColorPicker(
     title: String,
     labels: IosColorPickerLabels = IosColorPickerLabels(),
 ) {
+    if (supportsGlasmio) {
+        GlasmioColorPicker(
+            visible = visible,
+            selectedColor = selectedColor,
+            onColorSelected = onColorSelected,
+            onDismiss = onDismiss,
+            title = title,
+            labels = GlasmioColorPickerLabels(labels.grid, labels.spectrum, labels.sliders, labels.opacity),
+        )
+        return
+    }
     if (!visible) return
     var mode by remember { mutableIntStateOf(0) }
     var opacity by remember { mutableFloatStateOf(selectedColor.alpha) }

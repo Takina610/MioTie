@@ -224,6 +224,7 @@ fun GeneralTabListPage(
                             ThreadPageDestination(
                                 it.threadId,
                                 forumId = it.forumId,
+                                threadInfo = it,
                                 scrollToReply = true
                             )
                         )

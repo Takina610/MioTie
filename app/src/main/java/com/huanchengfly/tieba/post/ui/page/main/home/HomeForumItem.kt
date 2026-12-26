@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.DropdownMenuItem
@@ -19,7 +20,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -124,15 +127,21 @@ private fun LevelPill(
         modifier = modifier
             .clip(Capsule())
             .background(color.copy(alpha = 0.18f))
-            .padding(
-                horizontal = if (compact) 5.dp else 7.dp,
-                vertical = if (compact) 1.dp else 2.dp,
-            ),
+            .heightIn(min = if (compact) 16.dp else 18.dp)
+            .padding(horizontal = if (compact) 5.dp else 7.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = "Lv.$levelId",
+            style = IosTypography.caption.copy(
+                platformStyle = PlatformTextStyle(includeFontPadding = false),
+                lineHeightStyle = LineHeightStyle(
+                    alignment = LineHeightStyle.Alignment.Center,
+                    trim = LineHeightStyle.Trim.Both,
+                ),
+            ),
             fontSize = if (compact) 10.sp else 11.sp,
+            lineHeight = if (compact) 12.sp else 13.sp,
             fontWeight = FontWeight.SemiBold,
             color = color,
             maxLines = 1,

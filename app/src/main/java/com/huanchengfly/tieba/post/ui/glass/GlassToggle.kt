@@ -48,12 +48,10 @@ import com.kyant.backdrop.shadow.InnerShadow
 import com.kyant.backdrop.shadow.Shadow
 import com.kyant.shapes.Capsule
 import com.huanchengfly.tieba.post.ui.liquidglass.DampedDragAnimation
+import io.github.neoruaa.glasmio.ui.GlasmioSwitch
 import kotlinx.coroutines.flow.collectLatest
 
-/**
- * iOS 27 开关（照抄 MeiloX 1.55.1 `GlassToggle`）：
- * 64×28dp 轨道 + 40×24dp 可拖动、按压会放大的液态玻璃滑块。
- */
+/** 开关沿用应用强调色，旧系统保留可拖动的玻璃滑块。 */
 @Composable
 fun GlassToggle(
     checked: Boolean,
@@ -62,6 +60,16 @@ fun GlassToggle(
     enabled: Boolean = true,
     backdrop: Backdrop = LocalGlassBackdrop.current,
 ) {
+    if (supportsGlasmio) {
+        GlasmioSwitch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            modifier = modifier,
+            enabled = enabled,
+            onTintColor = LocalGlassColors.current.accent,
+        )
+        return
+    }
     val colors = LocalGlassColors.current
     val appearance = LocalGlassAppearance.current
     val light = !colors.isDark

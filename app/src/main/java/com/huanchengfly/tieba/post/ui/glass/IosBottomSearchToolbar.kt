@@ -28,24 +28,22 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import com.kyant.backdrop.Backdrop
 import com.kyant.shapes.Capsule
+import io.github.neoruaa.glasmio.ui.GlasmioSearchToolbar
 
-/** 搜索工具栏宿主高度（对齐 MeiloX 1.55.1 IosBottomSearchToolbar 的 64dp 行高）。 */
+/** 兼容版搜索工具栏的行高。 */
 internal val IosSearchToolbarHeight = 64.dp
 
-/** 搜索输入胶囊/取消圆钮直径（对齐 MeiloX 1.55.1 的 56dp）。 */
+/** 兼容版输入框和取消按钮的高度。 */
 private val IosSearchControlHeight = 56.dp
 
-/** 工具栏水平外边距（对齐 MeiloX 1.55.1 的 bottomNavigationHorizontalMargin = 20dp）。 */
+/** 与主导航栏共用 20dp 水平边距。 */
 internal val IosSearchHorizontalMargin = 20.dp
 
-/** 工具栏距屏幕底部（不含系统栏/IME）的边距（对齐 MeiloX NavigationBarBottomMargin = 8dp）。 */
-internal val IosSearchBottomMargin = 8.dp
+/** 与系统栏和软键盘的底部 inset 取最大值。 */
+internal val IosSearchBottomMargin = 20.dp
 
-/**
- * 搜索页内容底部预留（对齐 MeiloX 1.55.1 搜索页的 NavigationBarHeight = 80dp）。
- * 工具栏本体占 64dp + 8dp，内容再多留一点呼吸位。
- */
-internal val IosSearchContentBottomPadding = 80.dp
+/** 为搜索工具栏和列表末尾预留高度，系统栏和键盘由页面处理。 */
+internal val IosSearchContentBottomPadding = (if (supportsGlasmio) 44.dp else IosSearchToolbarHeight) + 8.dp
 
 /** Figma node 2517:14528. Floating bottom search toolbar variants share the liquid capsule. */
 @Composable
@@ -62,6 +60,22 @@ fun IosBottomSearchToolbar(
     focusRequester: FocusRequester = remember { FocusRequester() },
     autoFocus: Boolean = true,
 ) {
+    if (supportsGlasmio) {
+        MioGlassHost(backdrop) {
+            GlasmioSearchToolbar(
+                query = query,
+                onQueryChange = onQueryChange,
+                onSearch = onSearch,
+                onCancel = onCancel,
+                cancelLabel = cancelLabel,
+                placeholder = placeholder,
+                modifier = modifier,
+                focusRequester = focusRequester,
+                autoFocus = autoFocus,
+            )
+        }
+        return
+    }
     val colors = LocalGlassColors.current
     Row(
         modifier.height(IosSearchToolbarHeight),

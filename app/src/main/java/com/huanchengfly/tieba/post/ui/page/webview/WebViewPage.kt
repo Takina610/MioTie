@@ -169,7 +169,7 @@ fun WebViewPage(
                         )
                     }
                 },
-            ) { childBackdrop, close ->
+            ) { close ->
                 IosMenuItem(
                     title = stringResource(id = R.string.title_copy_link),
                     onClick = {
@@ -177,7 +177,6 @@ fun WebViewPage(
                         TiebaUtil.copyText(context, url)
                         close()
                     },
-                    backdrop = childBackdrop,
                 )
                 IosMenuItem(
                     title = stringResource(id = R.string.title_open_in_browser),
@@ -186,7 +185,6 @@ fun WebViewPage(
                         context.startActivity(Intent(Intent.ACTION_VIEW, uri))
                         close()
                     },
-                    backdrop = childBackdrop,
                 )
                 IosMenuItem(
                     title = stringResource(id = R.string.title_refresh),
@@ -194,7 +192,6 @@ fun WebViewPage(
                         webViewNavigator.reload()
                         close()
                     },
-                    backdrop = childBackdrop,
                 )
             }
         },

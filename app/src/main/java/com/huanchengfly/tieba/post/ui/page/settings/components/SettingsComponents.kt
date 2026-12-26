@@ -14,7 +14,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,21 +35,15 @@ import com.huanchengfly.tieba.post.ui.glass.LocalGroupedListIconColor
 import com.huanchengfly.tieba.post.ui.glass.LocalMergedGlassCards
 import com.huanchengfly.tieba.post.ui.glass.SfIcon
 import com.huanchengfly.tieba.post.ui.glass.SfSymbol
+import com.huanchengfly.tieba.post.ui.glass.supportsGlasmio
 
-/**
- * 设置页统一组件（照抄 MeiloX 1.55.1 的 iOS Lists 规范）：
- * 分组标题 [SectionLabel] + 分组卡片 [AppearanceCard] + 行式条目 [SettingRow] / [SwitchSettingRow]。
- * 全部设置页（主页 / 外观 / 使用习惯 / 屏蔽 / 签到 / 账号 / 关于）统一使用。
- *
- * 行高 52dp（带副标题 62dp）、水平内边距 16dp、行间分隔线左缩进 16dp 且由行自行绘制、
- * 图标取强调色、行尾 chevron 只在可点击且无自定义 trailing 时出现。
- */
+/** 设置页使用统一的分组标题、卡片和列表行。 */
 
 @Composable
 internal fun SectionLabel(text: String, icon: ImageVector? = null) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.padding(start = 16.dp, top = 12.dp),
+        modifier = Modifier.padding(start = 20.dp, top = 12.dp),
     ) {
         if (icon != null) {
             Icon(
@@ -123,7 +116,7 @@ internal fun SettingRow(
         enabled = enabled,
         onClick = onClick,
         trailing = trailing,
-        leading = { SfIcon(systemName, null, size = 23.dp) },
+        leading = { SfIcon(systemName, null, size = 24.dp) },
     )
 }
 
@@ -187,7 +180,7 @@ internal fun SwitchSettingRow(
             checked = value
             onCheckedChange?.invoke(value)
         },
-        leading = { SfIcon(systemName, null, size = 23.dp) },
+        leading = { SfIcon(systemName, null, size = 24.dp) },
     )
 }
 
@@ -200,17 +193,17 @@ private fun SwitchRowContent(
     onToggle: (Boolean) -> Unit,
     leading: @Composable () -> Unit,
 ) {
-    val currentOnToggle = remember(enabled, onToggle) { onToggle }
     IosSettingRow(
         title = title,
         subtitle = summary,
         enabled = enabled,
-        onClick = { if (enabled) currentOnToggle(!checked) },
+        // MeiloX lets the switch own the gesture, including drag cancellation.
+        onClick = if (supportsGlasmio) null else { { onToggle(!checked) } },
         leading = leading,
         trailing = {
             GlassToggle(
                 checked = checked,
-                onCheckedChange = { if (enabled) currentOnToggle(it) },
+                onCheckedChange = { if (enabled) onToggle(it) },
                 enabled = enabled,
             )
         },
@@ -236,7 +229,7 @@ internal fun ChoiceSettingRow(
         title = title,
         subtitle = summary,
         enabled = enabled,
-        leading = { SfIcon(systemName, null, size = 23.dp) },
+        leading = { SfIcon(systemName, null, size = 24.dp) },
         trailing = {
             IosPopUpButton(
                 selected = selectedOption,
@@ -270,6 +263,6 @@ internal fun SwitchSettingRow(
         summary = summary,
         enabled = enabled,
         onToggle = onCheckedChange,
-        leading = { SfIcon(systemName, null, size = 23.dp) },
+        leading = { SfIcon(systemName, null, size = 24.dp) },
     )
 }

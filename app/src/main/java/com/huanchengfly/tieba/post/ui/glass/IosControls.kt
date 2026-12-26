@@ -62,6 +62,7 @@ import com.kyant.backdrop.highlight.Highlight
 import com.kyant.backdrop.shadow.InnerShadow
 import com.kyant.backdrop.shadow.Shadow
 import com.kyant.shapes.Capsule
+import io.github.neoruaa.glasmio.ui.GlasmioSegmentedControl
 import kotlin.math.roundToInt
 
 private val SegmentedIndicatorRefractionHeight = 5.dp
@@ -86,11 +87,7 @@ private fun segmentedIndicatorSize(
     )
 }
 
-/**
- * iOS 分段控件（逐行照搬 Glasmio `GlasmioSegmentedControl`）：
- * 可见灰色轨道 → 隐藏的玻璃源层 → 采样两者的透镜指示器；
- * 指示器随拖动拉伸，按下时折射并重绘标签，标签始终停在固定轨道位置。
- */
+/** 分段控件的选中项由调用方维护。 */
 @Composable
 fun <T> IosSegmentedControl(
     items: List<Pair<T, String>>,
@@ -101,6 +98,17 @@ fun <T> IosSegmentedControl(
     height: Dp = 32.dp,
     enabled: Boolean = true,
 ) {
+    if (supportsGlasmio) {
+        GlasmioSegmentedControl(
+            items = items,
+            selected = selected,
+            onSelected = onSelected,
+            modifier = modifier,
+            height = height,
+            enabled = enabled,
+        )
+        return
+    }
     require(items.isNotEmpty())
     require(height.value.isFinite() && height > 4.dp) { "Segment height must be finite and greater than 4 dp." }
     val colors = LocalGlassColors.current

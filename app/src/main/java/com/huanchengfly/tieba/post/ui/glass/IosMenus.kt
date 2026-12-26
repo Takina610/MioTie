@@ -69,6 +69,10 @@ import com.kyant.backdrop.backdrops.emptyBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.capsule.ContinuousRoundedRectangle
 import com.kyant.shapes.Capsule
+import io.github.neoruaa.glasmio.glass.GlasmioBackdropProvider
+import io.github.neoruaa.glasmio.ui.GlasmioMenu
+import io.github.neoruaa.glasmio.ui.GlasmioMenuItem
+import io.github.neoruaa.glasmio.ui.GlasmioPopUpButton
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -156,14 +160,7 @@ private class IosPopupPositionProvider(
     }
 }
 
-/**
- * iOS 弹出按钮（对齐 Glasmio `GlasmioMenu` 紧凑路径）：
- * 调用方决定锚点的外观与手势，点开后按 [itemCount] 行展开 RegularMedium 玻璃菜单；
- * 打开时锚点随 menuAlpha 淡出，菜单从锚点角落 0.2→1 弹簧展开，关闭时收回后再移除。
- *
- * 菜单顶边与锚点顶边齐平（与设置页「主题模式」同一个组件、同一套行为），
- * 空间不足时才上翻；顶栏的「更多」与行尾下拉都走这里。
- */
+/** 菜单从调用方提供的锚点展开，菜单项在同一个弹层内绘制。 */
 @Composable
 fun IosPopMenuButton(
     itemCount: Int,
@@ -171,9 +168,22 @@ fun IosPopMenuButton(
     enabled: Boolean = true,
     backdrop: Backdrop = LocalGlassBackdrop.current,
     anchor: @Composable (openMenu: () -> Unit) -> Unit,
-    content: @Composable ColumnScope.(childBackdrop: LayerBackdrop, close: () -> Unit) -> Unit,
+    content: @Composable ColumnScope.(close: () -> Unit) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
+    if (supportsGlasmio) {
+        GlasmioMenu(
+            expanded = expanded,
+            onExpandedChange = { if (enabled || !it) expanded = it },
+            itemCount = itemCount,
+            modifier = modifier,
+            anchorEnabled = enabled,
+            anchor = anchor,
+        ) { childBackdrop, close ->
+            GlasmioBackdropProvider(childBackdrop) { content(close) }
+        }
+        return
+    }
     IosDropdownMenu(
         expanded = expanded,
         onExpandedChange = { if (enabled || !it) expanded = it },
@@ -181,14 +191,12 @@ fun IosPopMenuButton(
         modifier = modifier,
         backdrop = backdrop,
         anchor = anchor,
-        content = content,
-    )
+    ) { childBackdrop, close ->
+        CompositionLocalProvider(LocalGlassBackdrop provides childBackdrop) { content(close) }
+    }
 }
 
-/**
- * 行尾下拉按钮（逐行照搬 Glasmio `GlasmioPopUpButton` + `GlasmioMenu` 紧凑路径）：
- * 强调色文字 + chevron 作为锚点，选项带勾选态。
- */
+/** 设置行末尾的单选菜单。 */
 @Composable
 fun <T> IosPopUpButton(
     selected: T,
@@ -199,6 +207,10 @@ fun <T> IosPopUpButton(
     enabled: Boolean = true,
     backdrop: Backdrop = LocalGlassBackdrop.current,
 ) {
+    if (supportsGlasmio) {
+        GlasmioPopUpButton(selected, items, onSelected, label, modifier, enabled)
+        return
+    }
     val colors = LocalGlassColors.current
     IosPopMenuButton(
         itemCount = items.size,
@@ -235,7 +247,7 @@ fun <T> IosPopUpButton(
                 )
             }
         },
-    ) { childBackdrop, close ->
+    ) { close ->
         items.forEach { item ->
             IosMenuItem(
                 title = label(item),
@@ -244,7 +256,6 @@ fun <T> IosPopUpButton(
                     close()
                 },
                 systemName = if (item == selected) "checkmark" else null,
-                backdrop = childBackdrop,
             )
         }
     }
@@ -494,6 +505,16 @@ fun IosMenuItem(
     backdrop: Backdrop = LocalGlassBackdrop.current,
     enabled: Boolean = true,
 ) {
+    if (supportsGlasmio) {
+        GlasmioMenuItem(
+            title = title,
+            onClick = onClick,
+            modifier = modifier,
+            systemName = systemName,
+            enabled = enabled,
+        )
+        return
+    }
     val colors = LocalGlassColors.current
     val scope = rememberCoroutineScope()
     val interactive = LocalIosPopupMenuInteractive.current

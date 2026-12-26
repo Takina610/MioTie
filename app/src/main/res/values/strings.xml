@@ -561,6 +561,8 @@
     <string name="summary_predictive_back">返回手势时实时预览页面退场动画（Android 13+，关闭后返回仍正常但无预览）</string>
     <string name="title_floating_bottom_nav">悬浮底栏</string>
     <string name="summary_floating_bottom_nav">主页底栏使用悬浮胶囊样式，关闭后为传统贴底样式</string>
+    <string name="title_merge_navigation_search">合并底栏搜索按钮</string>
+    <string name="summary_merge_navigation_search">展开时搜索融入标签栏，收起时分离为圆形按钮。</string>
     <string name="title_fixed_bottom_bar">固定底部标签栏</string>
     <string name="summary_fixed_bottom_bar">滚动页面时，底部标签栏保持展开。</string>
     <string name="title_liquid_glass">液态玻璃</string>

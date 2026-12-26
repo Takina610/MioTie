@@ -1,5 +1,6 @@
 package com.huanchengfly.tieba.post.ui.page.settings.custom
 
+import com.huanchengfly.tieba.post.ui.glass.supportsGlasmio
 import android.os.Build
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
@@ -243,9 +244,18 @@ fun CustomSettingsPage(
             }
         }
 
-        // ── 界面（对齐 MeiloX 外观设置的三项）
+        // ── 界面
         item {
             SettingsGroup(stringResource(id = R.string.title_interface)) {
+                if (supportsGlasmio) {
+                    SwitchSettingRow(
+                        systemName = "magnifyingglass",
+                        title = stringResource(R.string.title_merge_navigation_search),
+                        summary = stringResource(R.string.summary_merge_navigation_search),
+                        key = "mergeNavigationSearch",
+                        defaultValue = false,
+                    )
+                }
                 SwitchSettingRow(
                     systemName = "rectangle.portrait.and.arrow.forward",
                     title = stringResource(id = R.string.title_fixed_bottom_bar),

@@ -8,11 +8,11 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
@@ -67,18 +67,23 @@ import com.huanchengfly.tieba.post.ui.glass.IosPinnedPage
 import com.huanchengfly.tieba.post.ui.glass.IosToastHost
 import com.huanchengfly.tieba.post.ui.glass.IosTypography
 import com.huanchengfly.tieba.post.ui.glass.LocalGlassColors
+import com.huanchengfly.tieba.post.ui.glass.LocalProfileToolbarMoving
+import com.huanchengfly.tieba.post.ui.glass.ProfileToolbarAvatar
+import com.huanchengfly.tieba.post.ui.glass.MergedToolbarActions
 import com.huanchengfly.tieba.post.ui.glass.SfIcon
+import com.huanchengfly.tieba.post.ui.glass.ToolbarActionButton
 import com.huanchengfly.tieba.post.ui.glass.blurBy
 import com.huanchengfly.tieba.post.ui.page.LocalNavigator
 import com.huanchengfly.tieba.post.ui.page.destinations.ForumPageDestination
 import com.huanchengfly.tieba.post.ui.page.destinations.LoginPageDestination
+import com.huanchengfly.tieba.post.ui.page.destinations.MyPageDestination
 import com.huanchengfly.tieba.post.ui.page.main.LocalMainBottomInsets
 import com.huanchengfly.tieba.post.ui.page.main.LocalMainBottomToastInset
 import com.huanchengfly.tieba.post.ui.page.settings.IosGlassPageScaffold
 import com.huanchengfly.tieba.post.ui.widgets.compose.Avatar
 import com.huanchengfly.tieba.post.ui.widgets.compose.ConfirmDialog
-import com.huanchengfly.tieba.post.ui.widgets.compose.MyLazyVerticalGrid
 import com.huanchengfly.tieba.post.ui.widgets.compose.ErrorScreen
+import com.huanchengfly.tieba.post.ui.widgets.compose.MyLazyVerticalGrid
 import com.huanchengfly.tieba.post.ui.widgets.compose.PullRefreshLogoIndicator
 import com.huanchengfly.tieba.post.ui.widgets.compose.TipScreen
 import com.huanchengfly.tieba.post.ui.widgets.compose.rememberDialogState
@@ -107,7 +112,7 @@ private fun Modifier.fadeOutBy(progress: () -> Float): Modifier = graphicsLayer 
 /**
  * 首页（对齐 MeiloX 1.55.1 首页的 iOS 形态）：
  * 固定顶栏 + 渐进模糊 + 可折叠大标题，内容是吧卡片网格；
- * 签到与单双列切换是顶栏的玻璃圆钮，页面本身不再有搜索框（搜索入口在底栏）。
+ * 签到按钮独立显示，单双列切换和头像共用一个玻璃胶囊。
  */
 @OptIn(ExperimentalMaterialApi::class)
 @Composable
@@ -221,7 +226,9 @@ fun HomePage(
             modifier = Modifier.fillMaxSize(),
             collapseProgress = { collapseProgress.value },
             backgroundColor = background,
-            actions = {
+            separateActions = true,
+            actions = actions@{
+                if (LocalProfileToolbarMoving.current) return@actions
                 GlassIconButton(onClick = { TiebaUtil.startSign(context) }) {
                     SfIcon(
                         systemName = "checkmark.circle",
@@ -230,19 +237,24 @@ fun HomePage(
                         tint = LocalGlassColors.current.content,
                     )
                 }
-                GlassIconButton(onClick = {
-                    context.appPreferences.listSingle = !listSingle
-                    listSingle = !listSingle
-                }) {
-                    SfIcon(
-                        systemName = if (listSingle) "circle.grid.2x2.fill" else "rectangle.grid.1x2",
-                        contentDescription = stringResource(
-                            id = if (listSingle) R.string.title_switch_list_double
-                            else R.string.title_switch_list_single
-                        ),
-                        size = 20.dp,
-                        tint = LocalGlassColors.current.content,
-                    )
+                MergedToolbarActions {
+                    ToolbarActionButton(onClick = {
+                        context.appPreferences.listSingle = !listSingle
+                        listSingle = !listSingle
+                    }) {
+                        SfIcon(
+                            systemName = if (listSingle) "circle.grid.2x2.fill" else "rectangle.grid.1x2",
+                            contentDescription = stringResource(
+                                id = if (listSingle) R.string.title_switch_list_double
+                                else R.string.title_switch_list_single
+                            ),
+                            size = 20.dp,
+                            tint = LocalGlassColors.current.content,
+                        )
+                    }
+                    ToolbarActionButton(onClick = { navigator.navigate(MyPageDestination) }) {
+                        ProfileToolbarAvatar(stringResource(R.string.title_user))
+                    }
                 }
             },
         ) { contentPadding ->

@@ -296,6 +296,7 @@ fun SearchPage(
     val density = LocalDensity.current
     // 对齐 MeiloX 搜索页：底部避让取 IME 与系统栏的较大值
     val searchBottomInset = maxOf(
+        IosSearchBottomMargin,
         with(density) { WindowInsets.ime.getBottom(this).toDp() },
         WindowInsets.systemBars.asPaddingValues().calculateBottomPadding(),
     )
@@ -380,7 +381,7 @@ fun SearchPage(
             .align(Alignment.BottomCenter)
             .fillMaxWidth()
             .padding(horizontal = IosSearchHorizontalMargin)
-            .padding(bottom = searchBottomInset + IosSearchBottomMargin)
+            .padding(bottom = searchBottomInset)
         CompositionLocalProvider(LocalGlassColors provides glassColors) {
             IosBottomSearchToolbar(
                 query = query,

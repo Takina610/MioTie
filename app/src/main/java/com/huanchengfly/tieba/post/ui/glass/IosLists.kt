@@ -29,11 +29,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.kyant.capsule.ContinuousRoundedRectangle
+import io.github.neoruaa.glasmio.ui.GlasmioGroupedList
+import io.github.neoruaa.glasmio.ui.GlasmioListRow
 
-/**
- * iOS 分组列表（照抄 MeiloX 1.55.1 `IosGroupedList`）：
- * 26dp 连续圆角卡片包住若干 [IosListRow]，行间分隔线由行自己画（左缩进 16dp）。
- */
+/** 分组列表与行共用强调色，并在组内合并卡片背景。 */
 @Composable
 fun IosGroupedList(
     modifier: Modifier = Modifier,
@@ -41,6 +40,15 @@ fun IosGroupedList(
     framed: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    if (supportsGlasmio) {
+        GlasmioGroupedList(modifier, framed) {
+            CompositionLocalProvider(
+                LocalMergedGlassCards provides true,
+                LocalGroupedListIconColor provides LocalGlassColors.current.accent,
+            ) { content() }
+        }
+        return
+    }
     val colors = LocalGlassColors.current
     val background = colors.elevatedBackground.copy(
         alpha = LocalGroupedListBackgroundAlpha.current.coerceIn(0f, 1f),
@@ -81,11 +89,7 @@ fun IosGroupedList(
     }
 }
 
-/**
- * 单行（照抄 MeiloX 1.55.1 `IosListRow`）：
- * 52dp（带副标题 62dp）行高、16dp 水平内边距、SF Symbol 强调色图标、
- * 行尾 chevron 只在可点击且没有自定义 trailing 时出现。
- */
+/** 分组行支持副标题、详情和自定义行尾控件。 */
 @Composable
 fun IosListRow(
     title: String,
@@ -99,6 +103,21 @@ fun IosListRow(
     showTopSeparator: Boolean = true,
     showDisclosure: Boolean = onClick != null && trailing == null,
 ) {
+    if (supportsGlasmio) {
+        GlasmioListRow(
+            title = title,
+            modifier = modifier,
+            subtitle = subtitle,
+            detail = detail,
+            systemName = systemName,
+            leading = leading,
+            onClick = onClick,
+            trailing = trailing,
+            showTopSeparator = showTopSeparator,
+            showDisclosure = showDisclosure,
+        )
+        return
+    }
     val colors = LocalGlassColors.current
     Row(
         modifier

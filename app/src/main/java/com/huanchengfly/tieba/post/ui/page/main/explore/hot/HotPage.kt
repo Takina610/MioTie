@@ -316,6 +316,7 @@ fun HotPage(
                                         navigator.navigate(
                                             ThreadPageDestination(
                                                 threadId = it.id,
+                                                threadInfo = it,
                                                 scrollToReply = true
                                             )
                                         )
