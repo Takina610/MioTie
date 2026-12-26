@@ -65,6 +65,7 @@ internal fun MioGlassHost(
             appearance = GlasmioAppearance(
                 liquidGlassEnabled = appearance.liquidGlassEnabled,
                 reduceTransparency = appearance.reduceTransparency,
+                glassDiffusion = appearance.glassDiffusion,
             ),
         ) {
             GlasmioIconProvider(symbolTypeface = typeface) {

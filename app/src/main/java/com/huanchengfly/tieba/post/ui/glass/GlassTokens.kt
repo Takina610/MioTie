@@ -10,11 +10,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.neoruaa.glasmio.core.DefaultGlassDiffusion
 
 @Immutable
 data class GlassAppearance(
     val liquidGlassEnabled: Boolean = true,
     val reduceTransparency: Boolean = false,
+    val glassDiffusion: Float = DefaultGlassDiffusion,
 ) {
     val usesRefraction: Boolean
         get() = liquidGlassEnabled && !reduceTransparency

@@ -167,6 +167,7 @@ fun IosPopMenuButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     backdrop: Backdrop = LocalGlassBackdrop.current,
+    keepAnchorVisible: Boolean = false,
     anchor: @Composable (openMenu: () -> Unit) -> Unit,
     content: @Composable ColumnScope.(close: () -> Unit) -> Unit,
 ) {
@@ -178,6 +179,8 @@ fun IosPopMenuButton(
             itemCount = itemCount,
             modifier = modifier,
             anchorEnabled = enabled,
+            keepAnchorVisible = keepAnchorVisible,
+            morphFromAnchor = !keepAnchorVisible,
             anchor = anchor,
         ) { childBackdrop, close ->
             GlasmioBackdropProvider(childBackdrop) { content(close) }
@@ -190,6 +193,7 @@ fun IosPopMenuButton(
         itemCount = itemCount,
         modifier = modifier,
         backdrop = backdrop,
+        keepAnchorVisible = keepAnchorVisible,
         anchor = anchor,
     ) { childBackdrop, close ->
         CompositionLocalProvider(LocalGlassBackdrop provides childBackdrop) { content(close) }
@@ -268,6 +272,7 @@ private fun IosDropdownMenu(
     itemCount: Int,
     modifier: Modifier = Modifier,
     backdrop: Backdrop,
+    keepAnchorVisible: Boolean,
     anchor: @Composable (onClick: () -> Unit) -> Unit,
     content: @Composable ColumnScope.(LayerBackdrop, close: () -> Unit) -> Unit,
 ) {
@@ -298,7 +303,7 @@ private fun IosDropdownMenu(
     Box(modifier.onSizeChanged { anchorSize = it }) {
         Box(
             Modifier.drawWithContent {
-                val alpha = 1f - menuAlpha.value.coerceIn(0f, 1f)
+                val alpha = if (keepAnchorVisible) 1f else 1f - menuAlpha.value.coerceIn(0f, 1f)
                 when {
                     alpha <= 0f -> Unit
                     alpha >= 1f -> drawContent()

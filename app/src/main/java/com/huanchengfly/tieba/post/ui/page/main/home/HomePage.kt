@@ -20,7 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -338,8 +338,8 @@ fun HomePage(
                         columns = getGridCells(listSingle),
                         state = gridState,
                         contentPadding = contentPadding,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        verticalArrangement = Arrangement.Top,
                         modifier = Modifier.fillMaxSize(),
                     ) {
                         item(key = "LargeTitle", span = { GridItemSpan(maxLineSpan) }) {
@@ -354,6 +354,7 @@ fun HomePage(
                             item(key = "HistoryForums", span = { GridItemSpan(maxLineSpan) }) {
                                 HistoryForumSection(
                                     forums = historyForums,
+                                    followed = forums,
                                     expanded = expandHistoryForum,
                                     onToggle = {
                                         viewModel.send(
@@ -366,65 +367,38 @@ fun HomePage(
                                 )
                             }
                         }
-                        if (hasTopForum) {
-                            item(key = "TopForumHeader", span = { GridItemSpan(maxLineSpan) }) {
+                        fun forumSection(entries: List<HomeUiState.Forum>, pinned: Boolean) {
+                            val section = if (pinned) "Top" else "Followed"
+                            item(key = "${section}Header", span = { GridItemSpan(maxLineSpan) }) {
                                 IosSectionTitle(
-                                    text = stringResource(id = R.string.title_top_forum)
+                                    text = stringResource(
+                                        if (pinned) R.string.title_top_forum else R.string.forum_list_title
+                                    ),
+                                    count = entries.size,
                                 )
                             }
-                            items(
-                                items = topForums,
-                                key = { "Top${it.forumId}" }
-                            ) { item ->
+                            itemsIndexed(
+                                items = entries,
+                                key = { _, forum -> "$section:${forum.forumId}" },
+                            ) { index, forum ->
                                 ForumItem(
-                                    item,
-                                    listSingle,
-                                    onClick = {
-                                        navigator.navigate(ForumPageDestination(it.forumName))
-                                    },
+                                    item = forum,
+                                    listSingle = listSingle,
+                                    first = index == 0,
+                                    last = index == entries.lastIndex,
+                                    isTopForum = pinned,
+                                    onClick = { navigator.navigate(ForumPageDestination(it.forumName)) },
                                     onUnfollow = {
                                         unfollowForum = it
                                         confirmUnfollowDialog.show()
                                     },
-                                    onAddTopForum = {
-                                        viewModel.send(HomeUiIntent.TopForums.Add(it))
-                                    },
-                                    onDeleteTopForum = {
-                                        viewModel.send(HomeUiIntent.TopForums.Delete(it.forumId))
-                                    },
-                                    isTopForum = true
+                                    onAddTopForum = { viewModel.send(HomeUiIntent.TopForums.Add(it)) },
+                                    onDeleteTopForum = { viewModel.send(HomeUiIntent.TopForums.Delete(it.forumId)) },
                                 )
                             }
                         }
-                        if (showHistoryForum || hasTopForum) {
-                            item(key = "ForumHeader", span = { GridItemSpan(maxLineSpan) }) {
-                                IosSectionTitle(
-                                    text = stringResource(id = R.string.forum_list_title)
-                                )
-                            }
-                        }
-                        items(
-                            items = forums,
-                            key = { it.forumId }
-                        ) { item ->
-                            ForumItem(
-                                item,
-                                listSingle,
-                                onClick = {
-                                    navigator.navigate(ForumPageDestination(it.forumName))
-                                },
-                                onUnfollow = {
-                                    unfollowForum = it
-                                    confirmUnfollowDialog.show()
-                                },
-                                onAddTopForum = {
-                                    viewModel.send(HomeUiIntent.TopForums.Add(it))
-                                },
-                                onDeleteTopForum = {
-                                    viewModel.send(HomeUiIntent.TopForums.Delete(it.forumId))
-                                }
-                            )
-                        }
+                        if (hasTopForum) forumSection(topForums, pinned = true)
+                        forumSection(forums, pinned = false)
                     }
                 }
 
@@ -455,22 +429,20 @@ private fun HomeLargeTitle(modifier: Modifier = Modifier) {
         style = IosTypography.largeTitle,
         fontWeight = FontWeight.Bold,
         color = LocalGlassColors.current.content,
-        modifier = modifier.padding(horizontal = 4.dp, vertical = 6.dp),
+        modifier = modifier.padding(horizontal = 2.dp, vertical = 6.dp),
     )
 }
 
-/**
- * 「经过贴吧」横向胶囊列表（对齐 MeiloX 首页的横向卡片行）。
- * 标题与列表左缘同一缩进，展开箭头用 SF Symbol 并随展开状态旋转。
- */
 @Composable
 private fun HistoryForumSection(
     forums: List<History>,
+    followed: List<HomeUiState.Forum>,
     expanded: Boolean,
     onToggle: () -> Unit,
     onForumClick: (History) -> Unit,
 ) {
     val colors = LocalGlassColors.current
+    val avatars = remember(followed) { followed.associate { it.forumName to it.avatar } }
     val rotate by animateFloatAsState(
         targetValue = if (expanded) 90f else 0f,
         label = "rotate"
@@ -485,15 +457,21 @@ private fun HistoryForumSection(
                     indication = null,
                     onClick = onToggle,
                 )
-                .padding(start = 4.dp, end = 8.dp, top = 8.dp, bottom = 4.dp)
+                .padding(start = 4.dp, end = 8.dp, top = 18.dp, bottom = 4.dp)
         ) {
-            IosSectionTitle(
+            Text(
                 text = stringResource(id = R.string.title_history_forum),
-                modifier = Modifier.weight(1f),
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                color = colors.content,
+                maxLines = 1,
+                modifier = Modifier.weight(1f).padding(start = 4.dp, top = 8.dp, bottom = 4.dp),
             )
             SfIcon(
                 systemName = "chevron.forward",
-                contentDescription = stringResource(id = R.string.desc_show),
+                contentDescription = stringResource(
+                    if (expanded) R.string.button_expand_less_history else R.string.button_expand_more_history
+                ),
                 tint = colors.tertiaryContent,
                 size = 15.dp,
                 weight = FontWeight.SemiBold,
@@ -519,7 +497,7 @@ private fun HistoryForumSection(
                         horizontalArrangement = Arrangement.spacedBy(7.dp)
                     ) {
                         Avatar(
-                            data = item.avatar,
+                            data = avatars[item.data]?.takeIf { it.isNotBlank() } ?: item.avatar,
                             contentDescription = null,
                             size = 24.dp,
                             shape = CircleShape

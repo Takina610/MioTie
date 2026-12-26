@@ -558,6 +558,7 @@
     <string name="seed_amber">琥珀</string>
     <string name="seed_cyan">青</string>
     <string name="title_predictive_back">预测性返回手势</string>
+    <string name="summary_predictive_back_android13">从屏幕两侧稍靠内的位置滑动，预览上一页。滑回边缘可取消。</string>
     <string name="summary_predictive_back">返回手势时实时预览页面退场动画（Android 13+，关闭后返回仍正常但无预览）</string>
     <string name="title_floating_bottom_nav">悬浮底栏</string>
     <string name="summary_floating_bottom_nav">主页底栏使用悬浮胶囊样式，关闭后为传统贴底样式</string>
@@ -566,6 +567,18 @@
     <string name="title_fixed_bottom_bar">固定底部标签栏</string>
     <string name="summary_fixed_bottom_bar">滚动页面时，底部标签栏保持展开。</string>
     <string name="title_liquid_glass">液态玻璃</string>
+    <string name="glass_hdr_effects">液态玻璃 HDR 效果（实验性）</string>
+    <string name="glass_requires_shader">需要 Android 13 或更高版本。</string>
+    <string name="glass_legacy_opaque">当前系统始终开启降低透明度。</string>
+    <string name="glass_clear">清透</string>
+    <string name="glass_tinted">着色</string>
+    <string name="glass_diffusion">玻璃扩散强度</string>
+    <string name="glass_preview_title">欢迎来到 Apple Park</string>
+    <string name="glass_preview_location">美国加利福尼亚州 · 库比蒂诺</string>
+    <string name="glass_preview_architecture">环形建筑</string>
+    <string name="glass_preview_pond">池塘</string>
+    <string name="glass_preview_rainbow">彩虹拱门</string>
+    <string name="glass_preview_next">切换预览位置</string>
     <string name="summary_liquid_glass">使用光线折射和流动玻璃效果，关闭后显示普通毛玻璃。</string>
     <string name="title_reduce_transparency">降低透明度</string>
     <string name="summary_reduce_transparency">使用不透明背景，让控件和文字更清晰。</string>

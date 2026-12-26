@@ -25,6 +25,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -67,6 +68,7 @@ import androidx.lifecycle.flowWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.plusAssign
 import androidx.window.layout.FoldingFeature
@@ -79,6 +81,7 @@ import androidx.compose.material.navigation.bottomSheet
 import androidx.compose.material.navigation.rememberBottomSheetNavigator
 import com.stoyanvuchev.systemuibarstweaker.SystemUIBarsTweaker
 import com.huanchengfly.tieba.post.api.retrofit.exception.getErrorMessage
+import com.huanchengfly.tieba.post.ui.android13BackPreview
 import com.huanchengfly.tieba.post.arch.BaseComposeActivity
 import com.huanchengfly.tieba.post.arch.GlobalEvent
 import com.huanchengfly.tieba.post.arch.emitGlobalEvent
@@ -560,14 +563,14 @@ class MainActivityV2 : BaseComposeActivity() {
 
                 navController.navigatorProvider += navigator
 
-                // 预测性返回开关:关闭时以高优先级回调接管返回,直接执行导航弹栈
-                // (无手势预览),系统级 predictive back 预览由 manifest 的
-                // enableOnBackInvokedCallback + navigation 库在开关开启时生效
+                val currentEntry by navController.currentBackStackEntryAsState()
+                val canPreview = currentEntry?.destination?.navigatorName == "composable" &&
+                    navController.previousBackStackEntry != null
                 val predictiveBack by rememberPreferenceAsState(
                     key = booleanPreferencesKey("predictive_back"),
                     defaultValue = true
                 )
-                if (!predictiveBack) {
+                if (!predictiveBack && canPreview && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                     val backDispatcher = LocalOnBackPressedDispatcherOwner.current
                     val backCallback = remember(navController) {
                         object : OnBackPressedCallback(true) {
@@ -595,12 +598,20 @@ class MainActivityV2 : BaseComposeActivity() {
                         sheetBackgroundColor = ExtendedTheme.colors.windowBackground,
                         scrimColor = Color.Black.copy(alpha = 0.32f),
                     ) {
-                        ToolbarTransitionHost {
-                            DestinationsNavHost(
-                                navController = navController,
-                                navGraph = NavGraphs.root,
-                                engine = engine,
+                        Box(
+                            Modifier.fillMaxSize().android13BackPreview(
+                                dispatcher = navigationEventDispatcher,
+                                enabled = predictiveBack && canPreview,
+                                slideEasing = TiebaNavHostDefaults.NavEasing,
                             )
+                        ) {
+                            ToolbarTransitionHost {
+                                DestinationsNavHost(
+                                    navController = navController,
+                                    navGraph = NavGraphs.root,
+                                    engine = engine,
+                                )
+                            }
                         }
                     }
                 }
@@ -669,7 +680,7 @@ class MainActivityV2 : BaseComposeActivity() {
 private object TiebaNavHostDefaults {
     // 对齐 MeiloX(miuix NavDisplay):新页全宽滑入,旧页 1/4 视差,500ms 阻尼曲线;
     // 返回方向对称。规格来自 miuix defaultTransitionSpec(0.8, 0.95)
-    private val NavEasing = MiuixNavEasing(0.8f, 0.95f)
+    val NavEasing: Easing = MiuixNavEasing(0.8f, 0.95f)
     private val SlideSpec = tween<IntOffset>(500, easing = NavEasing)
     private val FadeSpec = tween<Float>(500, easing = NavEasing)
 

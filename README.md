@@ -34,6 +34,8 @@ MioTie fork 自 [makise2060/FluxTie](https://github.com/makise2060/FluxTie)，�
 - **官方贴字新标**：参考贴吧 12.0 MEUX 字形重构“贴”字图标，并同步替换应用内主要图标资源。
 - **MaterialKolor 种子配色**：14 个预置种子色、自定义取色、9 种配色风格、浅色/深色/AMOLED 纯黑与 Android 12+ 系统取色。
 - **iOS 风格控件**：参考 [MeiloX 2.0.2](https://github.com/MeiloX/MeiloX/releases/tag/2.0.2) 的[布局与交互](https://github.com/MeiloX/MeiloX/blob/2.0.2/docs/glasmio-integration.md)，在 Android 12 及以上使用 [Glasmio](https://github.com/NEORUAA/Glasmio) 的顶栏、搜索栏、设置列表、菜单、弹窗、开关、滑块与选择器。Android 6–11 保留应用内兼容控件。
+- **液态玻璃设置**：在「设置 → 外观设置 → 液态玻璃」中滚动预览、调节清透与着色程度，或开启降低透明度。折射和实验性 HDR 需要 Android 13 及以上，HDR 还需要屏幕支持。预览图片来自 [MeiloX 2.0.2](https://github.com/MeiloX/MeiloX/tree/2.0.2/app/src/main/res/drawable-nodpi)。
+- **预测性返回**：在「设置 → 使用习惯」中开启。Android 13 可从屏幕两侧稍靠内的位置滑动预览上一页，部分系统会接管最外侧的返回手势。
 - **真悬浮底栏**：毛玻璃 Dock 悬浮于内容之上，支持按住拖拽、跟手预览、就近切换与触感反馈；低版本系统自动降级。
 - **个人表情包**：收藏与 DIY 表情支持云端同步，可在编辑器、帖子和评论中直接渲染。
 - **应用内更新**：检查、更新日志、下载进度、取消、系统安装与“忽略当前版本”一站式完成。

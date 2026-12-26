@@ -27,6 +27,8 @@ import com.huanchengfly.tieba.post.ui.glass.IosGroupedList
 import com.huanchengfly.tieba.post.ui.glass.IosTypography
 import com.huanchengfly.tieba.post.ui.glass.LocalGlassColors
 import com.huanchengfly.tieba.post.ui.page.destinations.FontSizePageDestination
+import com.huanchengfly.tieba.post.ui.page.destinations.LiquidGlassSettingsPageDestination
+import com.huanchengfly.tieba.post.ui.page.settings.components.IosSettingRow
 import com.huanchengfly.tieba.post.ui.page.settings.IosSettingsScaffold
 import com.huanchengfly.tieba.post.ui.page.settings.SettingsGroup
 import com.huanchengfly.tieba.post.ui.page.settings.components.ChoiceSettingRow
@@ -70,11 +72,6 @@ fun CustomSettingsPage(
     var seedColorPref by rememberPreferenceAsMutableState(
         key = stringPreferencesKey("custom_primary_color"),
         defaultValue = DefaultSeedColorHex
-    )
-    // 与「降低透明度」开关共用同一份状态：单一状态源，避免两处读数不一致
-    var reduceTransparency by rememberPreferenceAsMutableState(
-        key = booleanPreferencesKey("reduceTransparency"),
-        defaultValue = false
     )
     val useDynamicColorTheme by context.dataStore.collectPreferenceAsState(
         key = booleanPreferencesKey("useDynamicColorTheme"),
@@ -247,6 +244,11 @@ fun CustomSettingsPage(
         // ── 界面
         item {
             SettingsGroup(stringResource(id = R.string.title_interface)) {
+                IosSettingRow(
+                    title = stringResource(R.string.title_liquid_glass),
+                    leading = { GlassDiffusionIcon(filled = false) },
+                    onClick = { navigator.navigate(LiquidGlassSettingsPageDestination) },
+                )
                 if (supportsGlasmio) {
                     SwitchSettingRow(
                         systemName = "magnifyingglass",
@@ -262,21 +264,6 @@ fun CustomSettingsPage(
                     summary = stringResource(id = R.string.summary_fixed_bottom_bar),
                     key = "keepBottomBarExpanded",
                     defaultValue = false,
-                )
-                SwitchSettingRow(
-                    systemName = "circle.grid.2x2.fill",
-                    title = stringResource(id = R.string.title_liquid_glass),
-                    summary = stringResource(id = R.string.summary_liquid_glass),
-                    key = "liquidGlassEnabled",
-                    defaultValue = true,
-                    enabled = !reduceTransparency,
-                )
-                SwitchSettingRow(
-                    systemName = "circle.lefthalf.filled",
-                    title = stringResource(id = R.string.title_reduce_transparency),
-                    summary = stringResource(id = R.string.summary_reduce_transparency),
-                    checked = reduceTransparency,
-                    onCheckedChange = { reduceTransparency = it },
                 )
             }
         }

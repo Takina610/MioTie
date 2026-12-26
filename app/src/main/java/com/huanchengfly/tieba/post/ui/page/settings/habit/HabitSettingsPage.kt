@@ -129,7 +129,11 @@ fun HabitSettingsPage(
                 SwitchSettingRow(
                     systemName = "arrow.uturn.backward.circle",
                     title = stringResource(id = R.string.title_predictive_back),
-                    summaryProvider = { context.getString(R.string.summary_predictive_back) },
+                    summary = stringResource(
+                        if (android.os.Build.VERSION.SDK_INT == android.os.Build.VERSION_CODES.TIRAMISU)
+                            R.string.summary_predictive_back_android13
+                        else R.string.summary_predictive_back
+                    ),
                     key = "predictive_back",
                     defaultValue = true,
                 )
