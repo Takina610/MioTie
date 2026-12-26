@@ -79,6 +79,8 @@ git -C ../Glasmio apply ../MioTie/docs/glasmio-jdk17.patch
 
 [构建补丁](docs/glasmio-jdk17.patch) 对齐本项目的 AGP、JDK 和 Windows 上的 Python 命令。使用 `-Pglasmio.sourceDir=路径` 指定其他源码目录，或用 `-Pglasmio.source=false` 切回 Maven 版本。
 
+源码构建会按 `glasmio.sfcompose.sourceRoots=app/src/main` 扫描应用和 Glasmio 组件引用的图标。运行时拼接的图标名可在 `gradle.properties` 的 `glasmio.sfcompose.keep` 中用逗号分隔列出。Maven 版 0.1.7 自带完整图标库，构建出的 APK 会更大。
+
 Debug APK 输出位置：
 
 ~~~text

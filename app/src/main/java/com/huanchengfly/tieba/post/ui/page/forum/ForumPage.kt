@@ -1,5 +1,7 @@
 package com.huanchengfly.tieba.post.ui.page.forum
 
+import com.huanchengfly.tieba.post.ui.glass.ToolbarMenu
+import com.huanchengfly.tieba.post.ui.glass.ToolbarMenuItem
 import android.content.Context
 import android.content.Intent
 import android.graphics.Typeface
@@ -25,10 +27,8 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.ButtonDefaults
-import androidx.compose.material.DropdownMenuItem
 import androidx.compose.material.ExperimentalMaterialApi
 import androidx.compose.material.FloatingActionButton
 import androidx.compose.material.Icon
@@ -40,9 +40,7 @@ import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.VerticalAlignTop
 import androidx.compose.material.rememberScaffoldState
 import androidx.compose.runtime.Composable
@@ -51,7 +49,6 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -111,12 +108,10 @@ import com.huanchengfly.tieba.post.ui.widgets.compose.Avatar
 import com.huanchengfly.tieba.post.ui.widgets.compose.AvatarPlaceholder
 import com.huanchengfly.tieba.post.ui.widgets.compose.BackNavigationIcon
 import com.huanchengfly.tieba.post.ui.widgets.compose.Button
-import com.huanchengfly.tieba.post.ui.widgets.compose.ClickMenu
 import com.huanchengfly.tieba.post.ui.widgets.compose.ConfirmDialog
 import com.huanchengfly.tieba.post.ui.widgets.compose.FeedCardPlaceholder
 import com.huanchengfly.tieba.post.ui.widgets.compose.LazyLoad
 import com.huanchengfly.tieba.post.ui.widgets.compose.LazyLoadHorizontalPager
-import com.huanchengfly.tieba.post.ui.widgets.compose.MenuScope
 import com.huanchengfly.tieba.post.ui.widgets.compose.MyScaffold
 import com.huanchengfly.tieba.post.ui.widgets.compose.PagerTabIndicator
 import com.huanchengfly.tieba.post.ui.widgets.compose.PullToRefreshLayout
@@ -127,7 +122,6 @@ import com.huanchengfly.tieba.post.ui.widgets.compose.Toolbar
 import com.huanchengfly.tieba.post.ui.widgets.compose.debounceClickable
 import com.huanchengfly.tieba.post.ui.widgets.compose.picker.ListSinglePicker
 import com.huanchengfly.tieba.post.ui.widgets.compose.rememberDialogState
-import com.huanchengfly.tieba.post.ui.widgets.compose.rememberMenuState
 import com.huanchengfly.tieba.post.ui.widgets.compose.states.StateScreen
 import com.huanchengfly.tieba.post.utils.AccountUtil.LocalAccount
 import com.huanchengfly.tieba.post.utils.HistoryUtil
@@ -604,59 +598,37 @@ fun ForumPage(
                     ForumToolbar(
                         forumName = forumName,
                         showTitle = !isShowTopBarArea,
-                        menuContent = {
-                            DropdownMenuItem(
-                                onClick = {
-                                    shareForum(context, forumName)
-                                    dismiss()
-                                }
-                            ) {
-                                Text(text = stringResource(id = R.string.title_share))
-                            }
-                            DropdownMenuItem(
-                                onClick = {
-                                    if (forumInfo != null) {
-                                        val (forum) = forumInfo!!
-                                        coroutineScope.launch {
-                                            sendToDesktop(
-                                                context,
-                                                forum,
-                                                onSuccess = {
-                                                    coroutineScope.launch {
-                                                        snackbarHostState.showSnackbar(
-                                                            message = context.getString(
-                                                                R.string.toast_send_to_desktop_success
-                                                            )
-                                                        )
-                                                    }
-                                                },
-                                                onFailure = {
-                                                    coroutineScope.launch {
-                                                        snackbarHostState.showSnackbar(
-                                                            message = context.getString(
-                                                                R.string.toast_send_to_desktop_failed,
-                                                                it
-                                                            )
-                                                        )
-                                                    }
-                                                }
-                                            )
+                        onSendToDesktop = {
+                            if (forumInfo != null) {
+                                val (forum) = forumInfo!!
+                                coroutineScope.launch {
+                                    sendToDesktop(
+                                        context,
+                                        forum,
+                                        onSuccess = {
+                                            coroutineScope.launch {
+                                                snackbarHostState.showSnackbar(
+                                                    message = context.getString(
+                                                        R.string.toast_send_to_desktop_success
+                                                    )
+                                                )
+                                            }
+                                        },
+                                        onFailure = {
+                                            coroutineScope.launch {
+                                                snackbarHostState.showSnackbar(
+                                                    message = context.getString(
+                                                        R.string.toast_send_to_desktop_failed,
+                                                        it
+                                                    )
+                                                )
+                                            }
                                         }
-                                    }
-                                    dismiss()
+                                    )
                                 }
-                            ) {
-                                Text(text = stringResource(id = R.string.title_send_to_desktop))
-                            }
-                            DropdownMenuItem(
-                                onClick = {
-                                    unlikeDialogState.show()
-                                    dismiss()
-                                }
-                            ) {
-                                Text(text = stringResource(id = R.string.title_unfollow))
                             }
                         },
+                        onUnfollow = { unlikeDialogState.show() },
                         forumId = forumInfo?.get { id }
                     )
                 },
@@ -1055,8 +1027,6 @@ fun ForumPage(
 fun LoadingPlaceholder(
     forumName: String
 ) {
-    val context = LocalContext.current
-
     MyScaffold(
         backgroundColor = Color.Transparent,
         modifier = Modifier
@@ -1065,16 +1035,6 @@ fun LoadingPlaceholder(
             ForumToolbar(
                 forumName = forumName,
                 showTitle = false,
-                menuContent = {
-                    DropdownMenuItem(
-                        onClick = {
-                            shareForum(context, forumName)
-                            dismiss()
-                        }
-                    ) {
-                        Text(text = stringResource(id = R.string.title_share))
-                    }
-                }
             )
         }
     ) { contentPadding ->
@@ -1139,7 +1099,8 @@ private fun BackNavigationIconPlaceholder() {
 private fun ForumToolbar(
     forumName: String,
     showTitle: Boolean,
-    menuContent: @Composable (MenuScope.() -> Unit)? = null,
+    onSendToDesktop: (() -> Unit)? = null,
+    onUnfollow: (() -> Unit)? = null,
     forumId: Long? = null,
 ) {
     val navigator = LocalNavigator.current
@@ -1159,44 +1120,24 @@ private fun ForumToolbar(
             })
         },
         actions = {
-            if (forumId != null) {
-                var lastClickTime by remember { mutableLongStateOf(0L) }
-                IconButton(
-                    onClick = {
-                        val currentTime = System.currentTimeMillis()
-                        val delayMillis = 500L
-                        if (currentTime - lastClickTime >= delayMillis) {
-                            navigator.navigate(ForumSearchPostPageDestination(forumName, forumId))
-                        }
-                        lastClickTime = currentTime
-                    }
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Search,
-                        contentDescription = stringResource(id = R.string.btn_search_in_forum)
-                    )
+            val context = LocalContext.current
+            ToolbarMenu("forum-menu", buildList {
+                if (forumId != null) {
+                    add(ToolbarMenuItem(stringResource(R.string.btn_search_in_forum), "magnifyingglass") {
+                        navigator.navigate(ForumSearchPostPageDestination(forumName, forumId))
+                    })
                 }
-            }
-            Box {
-                if (menuContent != null) {
-                    val menuState = rememberMenuState()
-                    ClickMenu(
-                        menuContent = menuContent,
-                        menuState = menuState,
-                        triggerShape = CircleShape
-                    ) {
-                        Box(
-                            modifier = Modifier.size(48.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.MoreVert,
-                                contentDescription = stringResource(id = R.string.btn_more)
-                            )
-                        }
-                    }
+                add(ToolbarMenuItem(stringResource(R.string.title_share), "square.and.arrow.up") {
+                    shareForum(context, forumName)
+                })
+                if (onSendToDesktop != null) {
+                    add(ToolbarMenuItem(stringResource(R.string.title_send_to_desktop), "plus.app", onClick = onSendToDesktop))
                 }
-            }
+                if (onUnfollow != null) {
+                    add(ToolbarMenuItem(stringResource(R.string.title_unfollow), "person.badge.minus",
+                        destructive = true, onClick = onUnfollow))
+                }
+            })
         }
     )
 }

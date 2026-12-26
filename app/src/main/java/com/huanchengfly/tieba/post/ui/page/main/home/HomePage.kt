@@ -62,7 +62,7 @@ import com.huanchengfly.tieba.post.arch.pageViewModel
 import com.huanchengfly.tieba.post.models.database.History
 import com.huanchengfly.tieba.post.ui.glass.GlassButton
 import com.huanchengfly.tieba.post.ui.glass.GlassEmphasis
-import com.huanchengfly.tieba.post.ui.glass.GlassIconButton
+import com.huanchengfly.tieba.post.ui.glass.SharedToolbarButton
 import com.huanchengfly.tieba.post.ui.glass.IosPinnedPage
 import com.huanchengfly.tieba.post.ui.glass.IosToastHost
 import com.huanchengfly.tieba.post.ui.glass.IosTypography
@@ -71,7 +71,6 @@ import com.huanchengfly.tieba.post.ui.glass.LocalProfileToolbarMoving
 import com.huanchengfly.tieba.post.ui.glass.ProfileToolbarAvatar
 import com.huanchengfly.tieba.post.ui.glass.MergedToolbarActions
 import com.huanchengfly.tieba.post.ui.glass.SfIcon
-import com.huanchengfly.tieba.post.ui.glass.ToolbarActionButton
 import com.huanchengfly.tieba.post.ui.glass.blurBy
 import com.huanchengfly.tieba.post.ui.page.LocalNavigator
 import com.huanchengfly.tieba.post.ui.page.destinations.ForumPageDestination
@@ -225,11 +224,12 @@ fun HomePage(
             bottomPadding = LocalMainBottomInsets.current,
             modifier = Modifier.fillMaxSize(),
             collapseProgress = { collapseProgress.value },
+            leadingTitle = true,
             backgroundColor = background,
             separateActions = true,
             actions = actions@{
                 if (LocalProfileToolbarMoving.current) return@actions
-                GlassIconButton(onClick = { TiebaUtil.startSign(context) }) {
+                SharedToolbarButton("sign", stringResource(R.string.title_oksign), group = "sign", onClick = { TiebaUtil.startSign(context) }) {
                     SfIcon(
                         systemName = "checkmark.circle",
                         contentDescription = stringResource(id = R.string.title_oksign),
@@ -238,7 +238,7 @@ fun HomePage(
                     )
                 }
                 MergedToolbarActions {
-                    ToolbarActionButton(onClick = {
+                    SharedToolbarButton("layout", stringResource(if (listSingle) R.string.title_switch_list_double else R.string.title_switch_list_single), merged = true, onClick = {
                         context.appPreferences.listSingle = !listSingle
                         listSingle = !listSingle
                     }) {
@@ -252,7 +252,7 @@ fun HomePage(
                             tint = LocalGlassColors.current.content,
                         )
                     }
-                    ToolbarActionButton(onClick = { navigator.navigate(MyPageDestination) }) {
+                    SharedToolbarButton("profile", stringResource(R.string.title_user), merged = true, onClick = { navigator.navigate(MyPageDestination) }) {
                         ProfileToolbarAvatar(stringResource(R.string.title_user))
                     }
                 }

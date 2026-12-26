@@ -1,5 +1,11 @@
 package com.huanchengfly.tieba.post.ui.widgets.compose
 
+import com.huanchengfly.tieba.post.ui.glass.supportsGlasmio
+import com.huanchengfly.tieba.post.ui.glass.SfIcon
+import com.huanchengfly.tieba.post.ui.glass.SfSymbol
+import com.huanchengfly.tieba.post.ui.glass.SharedToolbarButton
+import com.huanchengfly.tieba.post.ui.glass.ProfileToolbarAvatar
+import com.huanchengfly.tieba.post.ui.page.destinations.MyPageDestination
 import android.util.Log
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
@@ -58,11 +64,9 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.google.accompanist.drawablepainter.rememberDrawablePainter
 import com.huanchengfly.tieba.post.R
-import com.huanchengfly.tieba.post.arch.BaseComposeActivity.Companion.LocalWindowSizeClass
 import com.huanchengfly.tieba.post.arch.GlobalEvent
 import com.huanchengfly.tieba.post.arch.emitGlobalEvent
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
-import com.huanchengfly.tieba.post.ui.common.windowsizeclass.WindowWidthSizeClass.Companion.Compact
 import com.huanchengfly.tieba.post.ui.page.LocalNavigator
 import com.huanchengfly.tieba.post.ui.page.destinations.ForumSearchPostPageDestination
 import com.huanchengfly.tieba.post.ui.page.destinations.ForumSearchPostPageDestination.invoke
@@ -74,14 +78,16 @@ import com.huanchengfly.tieba.post.utils.StringUtil
 import com.huanchengfly.tieba.post.utils.compose.calcStatusBarColor
 
 @Composable
-fun accountNavIconIfCompact(): (@Composable () -> Unit)? =
-    if (LocalWindowSizeClass.current.widthSizeClass == Compact) (@Composable { AccountNavIcon() })
-    else null
+internal fun MainProfileButton() {
+    val navigator = LocalNavigator.current
+    AccountNavIcon(onClick = { navigator.navigate(MyPageDestination) }, spacer = false, size = 32.dp, profile = true)
+}
 
 @Composable
 fun AccountNavIcon(
     onClick: (() -> Unit)? = null,
     spacer: Boolean = true,
+    profile: Boolean = false,
     size: Dp = Sizes.Small
 ) {
     val navigator = LocalNavigator.current
@@ -89,7 +95,12 @@ fun AccountNavIcon(
     if (spacer) Spacer(modifier = Modifier.width(12.dp))
     if (currentAccount == null) {
         val loginDesc = stringResource(id = R.string.summary_not_logged_in)
-        Box(
+        if (profile) {
+            SharedToolbarButton("profile", stringResource(R.string.title_user),
+                onClick = onClick ?: { navigator.navigate(MyPageDestination) }, material = true) {
+                ProfileToolbarAvatar(null)
+            }
+        } else Box(
             modifier = Modifier
                 .clip(CircleShape)
                 .size(size)
@@ -173,7 +184,13 @@ fun AccountNavIcon(
             },
             shape = CircleShape
         ) {
-            Avatar(
+            if (profile && supportsGlasmio) {
+                SharedToolbarButton("profile", stringResource(R.string.title_user),
+                    onClick = onClick ?: { navigator.navigate(MyPageDestination) },
+                    onLongClick = menuState::show, material = true) {
+                    ProfileToolbarAvatar(null)
+                }
+            } else Avatar(
                 data = StringUtil.getAvatarUrl(currentAccount.portrait),
                 size = size,
                 contentDescription = stringResource(id = R.string.title_switch_account_long_press)
@@ -190,7 +207,7 @@ fun ActionItem(
 ) {
     var lastClickTime by remember { mutableLongStateOf(0L) }
     ProvideContentColor(color = ExtendedTheme.colors.onTopBar) {
-        IconButton(onClick = {
+        SharedToolbarButton(icon.name, contentDescription, material = true, onClick = {
             val currentTime = System.currentTimeMillis()
             val delayMillis = 500L
             if (currentTime - lastClickTime >= delayMillis) {
@@ -208,6 +225,15 @@ fun ActionItem(
 
 @Composable
 fun BackNavigationIcon(onBackPressed: () -> Unit) {
+    if (supportsGlasmio) {
+        SharedToolbarButton("back", stringResource(R.string.button_back), onBackPressed,
+            material = true, group = "navigation") {
+            SfIcon(
+                SfSymbol.ChevronBack, null, mirrored = true,
+            )
+        }
+        return
+    }
     ProvideContentColor(color = ExtendedTheme.colors.onTopBar) {
         IconButton(onClick = onBackPressed) {
             Icon(

@@ -22,7 +22,7 @@ import com.huanchengfly.tieba.post.R
 import com.huanchengfly.tieba.post.collectPreferenceAsState
 import com.huanchengfly.tieba.post.dataStore
 import com.huanchengfly.tieba.post.putString
-import com.huanchengfly.tieba.post.ui.glass.IosChoiceSheet
+import com.huanchengfly.tieba.post.ui.glass.IosPopUpButton
 import com.huanchengfly.tieba.post.ui.glass.IosInputDialog
 import com.huanchengfly.tieba.post.ui.glass.IosTimePickerSheet
 import com.huanchengfly.tieba.post.ui.glass.LocalGlassColors
@@ -35,7 +35,7 @@ import kotlinx.coroutines.flow.map
  */
 
 /**
- * 单选行：点击弹出 Glasmio 风格的 iOS 选项 sheet。
+ * 单选行在右侧显示当前值，点击展开选项。
  * [key] 传 null 时不落盘（如切换账号），选中值经 [onValueChange] 回调处理。
  */
 @Composable
@@ -48,11 +48,9 @@ internal fun ListSettingRow(
     key: String? = null,
     summary: String? = null,
     enabled: Boolean = true,
-    dialogTitle: String = title,
     onValueChange: ((String) -> Unit)? = null,
 ) {
     val context = LocalContext.current
-    var showSheet by remember { mutableStateOf(false) }
     // 只读收集当前值（key 为 null 时不收集，如切换账号场景）
     val current: String? = if (key != null) {
         val prefs by remember {
@@ -65,25 +63,21 @@ internal fun ListSettingRow(
 
     IosSettingRow(
         title = title,
-        subtitle = summary ?: entries[current] ?: stringResource(id = R.string.summary_not_set),
-        enabled = enabled,
-        onClick = { showSheet = true },
+        subtitle = summary,
+        enabled = enabled && entries.isNotEmpty(),
         leading = { SettingRowLeading(icon = icon, systemName = systemName) },
-    )
-
-    IosChoiceSheet(
-        visible = showSheet,
-        title = dialogTitle,
-        options = entries.map { it.key to it.value },
-        selected = current,
-        onSelect = { value ->
-            key?.let { k ->
-                context.dataStore.putString(k, value)
-            }
-            onValueChange?.invoke(value)
+        trailing = {
+            IosPopUpButton(
+                selected = current ?: defaultValue,
+                items = entries.keys.toList(),
+                enabled = enabled && entries.isNotEmpty(),
+                label = { entries[it] ?: stringResource(R.string.summary_not_set) },
+                onSelected = { value ->
+                    key?.let { context.dataStore.putString(it, value) }
+                    onValueChange?.invoke(value)
+                },
+            )
         },
-        onDismiss = { showSheet = false },
-        cancelLabel = stringResource(id = R.string.button_cancel),
     )
 }
 

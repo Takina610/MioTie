@@ -100,6 +100,9 @@ import com.huanchengfly.tieba.post.ui.widgets.compose.Avatar
 import com.huanchengfly.tieba.post.ui.widgets.compose.BackNavigationIcon
 import com.huanchengfly.tieba.post.ui.widgets.compose.Button
 import com.huanchengfly.tieba.post.ui.widgets.compose.Chip
+import com.huanchengfly.tieba.post.ui.glass.supportsGlasmio
+import com.huanchengfly.tieba.post.ui.glass.SharedToolbarButton
+import com.huanchengfly.tieba.post.ui.widgets.compose.rememberMenuState
 import com.huanchengfly.tieba.post.ui.widgets.compose.ClickMenu
 import com.huanchengfly.tieba.post.ui.widgets.compose.ConfirmDialog
 import com.huanchengfly.tieba.post.ui.widgets.compose.DialogState
@@ -398,7 +401,9 @@ private fun UserProfileToolbar(
         },
         actions = {
             user.takeUnless { isSelf }?.let {
+                val menuState = rememberMenuState()
                 ClickMenu(
+                    menuState = menuState,
                     menuContent = {
                         DropdownMenuItem(
                             onClick = {
@@ -442,7 +447,12 @@ private fun UserProfileToolbar(
                     },
                     triggerShape = CircleShape
                 ) {
-                    Box(
+                    if (supportsGlasmio) {
+                        SharedToolbarButton("user-block", stringResource(R.string.btn_block),
+                            onClick = menuState::show, material = true) {
+                            Icon(Icons.Rounded.NoAccounts, contentDescription = null)
+                        }
+                    } else Box(
                         modifier = Modifier.size(48.dp),
                         contentAlignment = Alignment.Center
                     ) {

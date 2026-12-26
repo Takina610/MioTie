@@ -91,7 +91,7 @@ import com.huanchengfly.tieba.post.services.NotifyJobService
 import com.huanchengfly.tieba.post.rememberPreferenceAsState
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
 import com.huanchengfly.tieba.post.ui.page.NavGraphs
-import com.huanchengfly.tieba.post.ui.glass.ProfileToolbarTransition
+import com.huanchengfly.tieba.post.ui.glass.ToolbarTransitionHost
 import com.huanchengfly.tieba.post.ui.page.destinations.ForumPageDestination
 import com.huanchengfly.tieba.post.ui.page.destinations.MainPageDestination
 import com.huanchengfly.tieba.post.ui.page.destinations.SearchPageDestination
@@ -595,7 +595,7 @@ class MainActivityV2 : BaseComposeActivity() {
                         sheetBackgroundColor = ExtendedTheme.colors.windowBackground,
                         scrimColor = Color.Black.copy(alpha = 0.32f),
                     ) {
-                        ProfileToolbarTransition(currentDestination?.route) {
+                        ToolbarTransitionHost {
                             DestinationsNavHost(
                                 navController = navController,
                                 navGraph = NavGraphs.root,

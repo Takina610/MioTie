@@ -278,6 +278,7 @@ fun IosPinnedListPage(
         onNavigateBack = onNavigateBack,
         actions = actions,
         collapseProgress = collapseProgressProvider,
+        leadingTitle = showsLargeTitle,
         backgroundColor = backgroundColor,
         backgroundBrush = backgroundBrush,
     ) { contentPadding ->
@@ -347,6 +348,7 @@ fun IosPinnedPage(
     separateActions: Boolean = false,
     actions: @Composable RowScope.() -> Unit = {},
     collapseProgress: () -> Float = { 1f },
+    leadingTitle: Boolean = false,
     backgroundColor: Color? = null,
     topBarBlurProgress: () -> Float = collapseProgress,
     backgroundBrush: Brush? = null,
@@ -422,9 +424,14 @@ fun IosPinnedPage(
                     subtitle = subtitle,
                     modifier = Modifier.fillMaxWidth().statusBarsPadding().align(Alignment.TopCenter),
                     collapseProgress = collapseProgress,
+                    style = if (leadingTitle && onNavigateBack == null) {
+                        IosTopBarStyle.TwoLineLeading
+                    } else {
+                        IosTopBarStyle.Default
+                    },
                     navigation = onNavigateBack?.let { navigateBack ->
                         {
-                            GlassIconButton(navigateBack) {
+                            SharedToolbarButton("back", stringResource(R.string.button_back), navigateBack, group = "navigation") {
                                 SfIcon(
                                     SfSymbol.ChevronBack,
                                     stringResource(id = R.string.button_back),

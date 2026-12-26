@@ -47,7 +47,7 @@ import com.huanchengfly.tieba.post.ui.widgets.compose.ConfirmDialog
 import com.huanchengfly.tieba.post.ui.widgets.compose.PagerTabIndicator
 import com.huanchengfly.tieba.post.ui.widgets.compose.TabRow
 import com.huanchengfly.tieba.post.ui.page.settings.IosTopBarScaffold
-import com.huanchengfly.tieba.post.ui.glass.GlassIconButton
+import com.huanchengfly.tieba.post.ui.glass.SharedToolbarButton
 import com.huanchengfly.tieba.post.ui.glass.LocalGlassColors
 import com.huanchengfly.tieba.post.ui.glass.SfIcon
 import com.huanchengfly.tieba.post.ui.widgets.compose.rememberDialogState
@@ -118,7 +118,7 @@ fun MemeEmoticonPage(
                         color = LocalGlassColors.current.content
                     )
                 } else {
-                    GlassIconButton(onClick = { viewModel.send(MemeEmoticonUiIntent.Sync) }) {
+                    SharedToolbarButton("sync", stringResource(R.string.desc_sync), onClick = { viewModel.send(MemeEmoticonUiIntent.Sync) }) {
                         SfIcon("arrow.clockwise", stringResource(id = R.string.desc_sync), size = 20.dp)
                     }
                 }

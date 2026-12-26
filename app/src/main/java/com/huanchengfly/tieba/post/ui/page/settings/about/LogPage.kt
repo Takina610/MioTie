@@ -47,8 +47,8 @@ import com.huanchengfly.tieba.post.R
 import com.huanchengfly.tieba.post.toastShort
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
 import com.huanchengfly.tieba.post.ui.page.settings.IosTopBarScaffold
-import com.huanchengfly.tieba.post.ui.glass.GlassIconButton
-import com.huanchengfly.tieba.post.ui.glass.SfIcon
+import com.huanchengfly.tieba.post.ui.glass.ToolbarMenu
+import com.huanchengfly.tieba.post.ui.glass.ToolbarMenuItem
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import kotlinx.coroutines.Dispatchers
@@ -113,38 +113,34 @@ fun LogPage(
         title = stringResource(id = R.string.title_app_logs),
         onNavigateBack = { navigator.navigateUp() },
         actions = {
-            GlassIconButton(onClick = {
-                coroutineScope.launch {
-                    clipboardManager.setText(
-                        AnnotatedString(
-                            entries.joinToString("\n") { "${it.time} ${it.level}/${it.tag}: ${it.message}" }
+            ToolbarMenu("logs-menu", listOf(
+                ToolbarMenuItem(stringResource(R.string.button_copy), "square.on.square") {
+                    coroutineScope.launch {
+                        clipboardManager.setText(
+                            AnnotatedString(
+                                entries.joinToString("\n") { "${it.time} ${it.level}/${it.tag}: ${it.message}" }
+                            )
                         )
-                    )
-                    context.toastShort(R.string.toast_copied)
-                }
-            }) {
-                SfIcon("square.on.square", stringResource(id = R.string.button_copy), size = 19.dp)
-            }
-            GlassIconButton(onClick = {
-                val text = entries.joinToString("\n") { "${it.time} ${it.level}/${it.tag}: ${it.message}" }
-                val sendIntent = Intent(Intent.ACTION_SEND).apply {
-                    type = "text/plain"
-                    putExtra(Intent.EXTRA_TEXT, text)
-                }
-                context.startActivity(Intent.createChooser(sendIntent, null))
-            }) {
-                SfIcon("square.and.arrow.up", stringResource(id = R.string.button_share), size = 19.dp)
-            }
-            GlassIconButton(onClick = {
-                coroutineScope.launch {
-                    withContext(Dispatchers.IO) {
-                        Runtime.getRuntime().exec(arrayOf("logcat", "-c")).waitFor()
+                        context.toastShort(R.string.toast_copied)
                     }
-                    refresh()
-                }
-            }) {
-                SfIcon("trash", stringResource(id = R.string.button_clear), size = 19.dp)
-            }
+                },
+                ToolbarMenuItem(stringResource(R.string.button_share), "square.and.arrow.up") {
+                    val text = entries.joinToString("\n") { "${it.time} ${it.level}/${it.tag}: ${it.message}" }
+                    val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, text)
+                    }
+                    context.startActivity(Intent.createChooser(sendIntent, null))
+                },
+                ToolbarMenuItem(stringResource(R.string.button_clear), "trash", destructive = true) {
+                    coroutineScope.launch {
+                        withContext(Dispatchers.IO) {
+                            Runtime.getRuntime().exec(arrayOf("logcat", "-c")).waitFor()
+                        }
+                        refresh()
+                    }
+                },
+            ))
         },
     ) { contentPadding ->
         Column(

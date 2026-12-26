@@ -6,6 +6,7 @@ import androidx.compose.ui.res.stringResource
 import com.huanchengfly.tieba.post.R
 import com.huanchengfly.tieba.post.ui.page.settings.IosSettingsScaffold
 import com.huanchengfly.tieba.post.ui.page.settings.settingsContent
+import com.huanchengfly.tieba.post.ui.widgets.compose.MainProfileButton
 
 /**
  * 主界面「设置」标签页：与设置页共享同一份 iOS 分组列表，顶栏不带返回键
@@ -17,6 +18,7 @@ fun SettingsTabPage() {
         title = stringResource(id = R.string.title_settings),
         modifier = Modifier,
         onNavigateBack = null,
+        actions = { MainProfileButton() },
         bottomPadding = LocalMainBottomInsets.current,
     ) {
         settingsContent()

@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import com.huanchengfly.tieba.post.ui.glass.GlassIconButton
+import com.huanchengfly.tieba.post.ui.glass.SharedToolbarButton
 import com.huanchengfly.tieba.post.ui.glass.LocalProfileToolbarMoving
 import com.huanchengfly.tieba.post.ui.glass.SfIcon
 import androidx.compose.runtime.getValue
@@ -73,7 +73,7 @@ fun UserPage(
             onNavigateBack = if (moving) null else onNavigateBack,
             actions = {
                 if (!moving && onNavigateBack != null) {
-                    GlassIconButton(
+                    SharedToolbarButton("refresh", stringResource(R.string.title_refresh),
                         onClick = { viewModel.send(UserUiIntent.Refresh) },
                         enabled = !isLoading,
                     ) {

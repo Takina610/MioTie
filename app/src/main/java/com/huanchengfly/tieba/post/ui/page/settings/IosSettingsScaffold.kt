@@ -61,6 +61,7 @@ fun IosSettingsScaffold(
     showsLargeTitle: Boolean = true,
     bottomPadding: Dp = LocalMainBottomInsets.current,
     overlay: (@Composable BoxScope.() -> Unit)? = null,
+    actions: @Composable RowScope.() -> Unit = {},
     content: LazyListScope.() -> Unit,
 ) {
     IosGlassPageScaffold(modifier = modifier) { background, snackbar ->
@@ -70,6 +71,7 @@ fun IosSettingsScaffold(
             modifier = Modifier.fillMaxSize(),
             listState = rememberLazyListState(),
             showsLargeTitle = showsLargeTitle,
+            actions = actions,
             onNavigateBack = onNavigateBack,
             backgroundColor = background,
             content = content,

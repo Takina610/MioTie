@@ -28,7 +28,7 @@ import com.huanchengfly.tieba.post.arch.pageViewModel
 import com.huanchengfly.tieba.post.models.database.Block
 import com.huanchengfly.tieba.post.ui.glass.GlassButton
 import com.huanchengfly.tieba.post.ui.glass.GlassEmphasis
-import com.huanchengfly.tieba.post.ui.glass.GlassIconButton
+import com.huanchengfly.tieba.post.ui.glass.SharedToolbarButton
 import com.huanchengfly.tieba.post.ui.glass.IosFormToggleRow
 import com.huanchengfly.tieba.post.ui.glass.IosInputDialog
 import com.huanchengfly.tieba.post.ui.glass.SfIcon
@@ -74,7 +74,7 @@ fun BlockListPage(
         title = stringResource(id = R.string.title_block_list),
         onNavigateBack = { navigator.navigateUp() },
         actions = {
-            GlassIconButton(onClick = {
+            SharedToolbarButton("add", stringResource(R.string.title_add_black), onClick = {
                 addBlockCategory = if (pagerState.currentPage == 0) Block.CATEGORY_BLACK_LIST
                 else Block.CATEGORY_WHITE_LIST
                 showAddDialog = true
