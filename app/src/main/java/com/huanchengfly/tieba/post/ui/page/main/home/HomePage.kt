@@ -1,5 +1,7 @@
 package com.huanchengfly.tieba.post.ui.page.main.home
 
+import com.huanchengfly.tieba.post.ui.glass.softScrollEdges
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -479,7 +481,10 @@ private fun HistoryForumSection(
             )
         }
         AnimatedVisibility(visible = expanded) {
+            val historyScroll = rememberLazyListState()
             LazyRow(
+                state = historyScroll,
+                modifier = Modifier.fillMaxWidth().softScrollEdges(historyScroll, 40.dp),
                 contentPadding = PaddingValues(start = 4.dp, end = 4.dp, bottom = 4.dp),
             ) {
                 items(

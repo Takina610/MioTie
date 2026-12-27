@@ -1,5 +1,6 @@
 package com.huanchengfly.tieba.post.ui.widgets.compose
 
+import com.huanchengfly.tieba.post.ui.page.photoview.openPhoto
 import android.content.Context
 import android.graphics.Color
 import android.util.Log
@@ -57,12 +58,9 @@ import com.github.panpf.sketch.stateimage.ThumbnailMemoryCacheStateImage
 import com.github.panpf.sketch.transform.MaskTransformation
 import com.huanchengfly.tieba.post.App
 import com.huanchengfly.tieba.post.arch.BaseComposeActivity.Companion.LocalWindowSizeClass
-import com.huanchengfly.tieba.post.goToActivity
 import com.huanchengfly.tieba.post.models.PhotoViewData
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
 import com.huanchengfly.tieba.post.ui.common.windowsizeclass.WindowWidthSizeClass
-import com.huanchengfly.tieba.post.ui.page.photoview.PhotoViewActivity
-import com.huanchengfly.tieba.post.ui.page.photoview.PhotoViewActivity.Companion.EXTRA_PHOTO_VIEW_DATA
 import com.huanchengfly.tieba.post.utils.ImageUtil
 import com.huanchengfly.tieba.post.utils.NetworkUtil
 import com.huanchengfly.tieba.post.utils.appPreferences
@@ -297,7 +295,7 @@ fun NetworkImage(
 
     Box(
         modifier = Modifier
-            .pointerInput(enableClick) {
+            .pointerInput(enableClick, photoViewData, contentScale) {
                 if (enableClick) {
                     detectTapGestures(
                         onLongPress = {
@@ -311,12 +309,9 @@ fun NetworkImage(
                             if (!shouldLoad) {
                                 shouldLoad = true
                             } else if (photoViewData != null) {
-                                context.goToActivity<PhotoViewActivity> {
-                                    putExtra(
-                                        EXTRA_PHOTO_VIEW_DATA,
-                                        photoViewData
-                                    )
-                                }
+                                context.openPhoto(
+                                    photoViewData, imageCoordinates, state.painter, contentScale
+                                )
                             }
                         }
                     )
@@ -356,7 +351,7 @@ fun NetworkImage(
                     layoutSize = it
                 }
                 .then(
-                    if (enablePreview) {
+                    if (enablePreview || photoViewData != null) {
                         Modifier.onGloballyPositioned { imageCoordinates = it }
                     } else {
                         Modifier

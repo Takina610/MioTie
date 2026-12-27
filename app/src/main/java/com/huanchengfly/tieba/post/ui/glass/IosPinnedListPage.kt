@@ -1,8 +1,5 @@
 package com.huanchengfly.tieba.post.ui.glass
 
-import androidx.compose.ui.layout.layout
-import androidx.compose.runtime.compositionLocalOf
-import com.kyant.backdrop.Backdrop
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,17 +17,20 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
@@ -39,17 +39,20 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.huanchengfly.tieba.post.R
+import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.BackdropEffectScope
 import com.kyant.backdrop.drawPlainBackdrop
 import com.kyant.backdrop.effects.blur
 import com.kyant.backdrop.effects.runtimeShaderEffect
 import com.kyant.backdrop.isRuntimeShaderSupported
-import com.huanchengfly.tieba.post.R
 
 private val HorizontalProgressiveBlurShader = progressiveBlurPassShader(isVertical = false)
 private val VerticalProgressiveBlurShader = progressiveBlurPassShader(
@@ -221,6 +224,36 @@ private fun BackdropEffectScope.topBarProgressiveBlur(
 
 internal val LocalFloatingHeaderInset = compositionLocalOf { 0.dp }
 
+/** Keep the viewport full-height and reserve toolbar space only in list content padding. */
+@Composable
+internal fun FloatingHeaderLayout(
+    background: Color,
+    listState: LazyListState,
+    toolbar: @Composable () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    val source = rememberRecordedBackdrop()
+    val density = LocalDensity.current
+    val initialInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 62.dp
+    var inset by remember(density, initialInset) { mutableStateOf(initialInset) }
+    Box(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize().recordBackdropSource(source).background(background)) {
+            CompositionLocalProvider(LocalFloatingHeaderInset provides inset, content = content)
+        }
+        FloatingHeader(
+            source = source,
+            background = background,
+            modifier = Modifier.onSizeChanged { inset = with(density) { it.height.toDp() } },
+            progress = {
+                if (listState.firstVisibleItemIndex > 0) 1f
+                else listState.firstVisibleItemScrollOffset / with(density) { 34.dp.toPx() }
+            },
+            tintIntensity = 0.42f,
+            content = toolbar,
+        )
+    }
+}
+
 /** The fade extends below the controls without increasing their layout or touch bounds. */
 @Composable
 internal fun FloatingHeader(
@@ -333,39 +366,49 @@ fun IosPinnedListPage(
         ) {
             if (showsLargeTitle) {
                 item(key = "ios-large-title:$title") {
-                    Column(
-                        Modifier
-                            .fillMaxWidth()
-                            .graphicsLayer {
-                                val progress = collapseProgress.value
-                                alpha = 1f - progress
-                                val scale = 1f - 0.04f * progress
-                                scaleX = scale
-                                scaleY = scale
-                                transformOrigin = TransformOrigin(0f, 0.5f)
-                            }
-                            .blurBy { 6.dp * collapseProgress.value }
-                            .offset(y = (-10).dp)
-                            .padding(horizontal = largeTitleHorizontalPadding, vertical = 6.dp),
-                    ) {
-                        Text(
-                            text = title,
-                            style = IosTypography.largeTitle,
-                            fontWeight = FontWeight.Bold,
-                            color = LocalGlassColors.current.content,
-                        )
-                        subtitle?.let {
-                            Text(
-                                text = it,
-                                style = IosTypography.subheadline,
-                                color = LocalGlassColors.current.secondaryContent,
-                                modifier = Modifier.padding(top = 3.dp),
-                            )
-                        }
-                    }
+                    IosScrollingTitle(title, collapseProgressProvider, subtitle, largeTitleHorizontalPadding)
                 }
             }
             content()
+        }
+    }
+}
+
+@Composable
+internal fun IosScrollingTitle(
+    title: String,
+    collapseProgress: () -> Float,
+    subtitle: String? = null,
+    largeTitleHorizontalPadding: Dp = 4.dp,
+) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .graphicsLayer {
+                val progress = collapseProgress()
+                alpha = 1f - progress
+                val scale = 1f - 0.04f * progress
+                scaleX = scale
+                scaleY = scale
+                transformOrigin = TransformOrigin(0f, 0.5f)
+            }
+            .blurBy { 6.dp * collapseProgress() }
+            .offset(y = (-10).dp)
+            .padding(horizontal = largeTitleHorizontalPadding, vertical = 6.dp),
+    ) {
+        Text(
+            text = title,
+            style = IosTypography.largeTitle,
+            fontWeight = FontWeight.Bold,
+            color = LocalGlassColors.current.content,
+        )
+        subtitle?.let {
+            Text(
+                text = it,
+                style = IosTypography.subheadline,
+                color = LocalGlassColors.current.secondaryContent,
+                modifier = Modifier.padding(top = 3.dp),
+            )
         }
     }
 }

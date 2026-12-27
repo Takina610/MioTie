@@ -1,10 +1,13 @@
 package com.huanchengfly.tieba.post.ui.page.main
 
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.graphics.ExperimentalAnimationGraphicsApi
 import androidx.compose.animation.graphics.res.rememberAnimatedVectorPainter
 import androidx.compose.foundation.layout.Arrangement
@@ -26,8 +29,8 @@ import androidx.compose.material.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.State
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -89,6 +92,12 @@ val MainBottomOverlayHeight = DockNavBarHeight + MainBottomBarMargin
 val MainBottomCompactOverlayHeight =
     MainBottomOverlayHeight - (DockNavBarHeight - CompactSearchSize) / 2f
 
+private fun navigationSpring(response: Float) = spring<Float>(
+    dampingRatio = 0.8f,
+    stiffness = (2 * Math.PI / response).let { (it * it).toFloat() },
+    visibilityThreshold = 0.0001f,
+)
+
 @Composable
 fun MainBottomBars(
     currentPosition: Int,
@@ -101,23 +110,22 @@ fun MainBottomBars(
     compact: Boolean,
     mergeSearch: Boolean,
     scrollHint: State<Float>,
+    isTrackingScroll: State<Boolean>,
     themeColors: ExtendedColors = ExtendedTheme.colors,
 ) {
-    val animation = animateFloatAsState(
+    val compactProgress = animateFloatAsState(
         targetValue = if (compact) 1f else 0f,
-        animationSpec = if (compact) spring(dampingRatio = 0.8f, stiffness = 438.65f) else tween(180),
+        animationSpec = navigationSpring(0.3f),
         label = "MainBottomBarsCompact",
     )
-    // Glasmio treats every nonzero progress as an expand target. On a tap,
-    // enable the tabs immediately and animate only the presentation layer.
-    val tapped = remember { mutableStateOf(false) }
-    LaunchedEffect(compact) { if (compact) tapped.value = false }
-    val expandTabs = {
-        tapped.value = true
-        onExpand()
-    }
-    val compactProgress = remember(animation) {
-        derivedStateOf { if (tapped.value) 0f else animation.value.coerceIn(0f, 1f) }
+    val targetCompact = rememberUpdatedState(compact)
+    val selectTab = rememberUpdatedState<(Int) -> Unit> { key ->
+        if (key == SearchTabKey) {
+            onSearchClick()
+        } else {
+            if (key == currentPosition) onReselected(key) else onChangePosition(key)
+            navigationItems[key].onClick?.invoke()
+        }
     }
     val accentColor = MaterialTheme.colors.secondary
     val glassColors = remember(themeColors.isNightMode, accentColor) {
@@ -141,19 +149,17 @@ fun MainBottomBars(
                         .union(WindowInsets(bottom = MainBottomBarMargin))
                 )
                 .padding(horizontal = MainBottomBarHorizontalMargin)
-                .graphicsLayer {
-                    val remaining = if (tapped.value) animation.value.coerceIn(0f, 1f) else 0f
-                    scaleX = 1f - 0.06f * remaining
-                    scaleY = 1f - 0.08f * remaining
-                }
             if (supportsGlasmio) {
                 // MeiloX uses one contact surface for both the tab bar and the search lens.
                 val searchLabel = stringResource(R.string.button_search)
                 val hint = animateFloatAsState(
                     targetValue = scrollHint.value,
-                    animationSpec = spring(
-                        dampingRatio = 0.8f,
-                        stiffness = if (scrollHint.value > 0f) 3947.84f else 438.65f,
+                    animationSpec = navigationSpring(
+                        when {
+                            scrollHint.value == 0f -> 0.3f
+                            isTrackingScroll.value -> 0.1f
+                            else -> 0.5f
+                        }
                     ),
                     label = "NavigationScrollHint",
                 )
@@ -164,21 +170,15 @@ fun MainBottomBars(
                     },
                     detachTrailingItem = !mergeSearch,
                     selectedKey = currentPosition,
-                    onSelected = { key ->
-                        if (key == SearchTabKey) onSearchClick() else {
-                            onChangePosition(key)
-                            navigationItems[key].onClick?.invoke()
-                        }
-                    },
-                    onReselect = { key ->
-                        if (key == SearchTabKey) onSearchClick() else {
-                            onReselected(key)
-                            navigationItems[key].onClick?.invoke()
-                        }
-                    },
-                    onExpand = expandTabs,
+                    onSelected = selectTab.value,
+                    onReselect = selectTab.value,
+                    onExpand = onExpand,
                     compactProgress = compactProgress,
-                    modifier = barModifier.glasmioNavigationScrollHint(hint),
+                    modifier = barModifier
+                        .handleExpandingTabTap(
+                            targetCompact, compactProgress, navigationItems.size, mergeSearch, selectTab,
+                        )
+                        .glasmioNavigationScrollHint(hint),
                 )
                 return@MioGlassHost
             }
@@ -191,11 +191,13 @@ fun MainBottomBars(
                     items = rememberTabItems(navigationItems, currentPosition, tabLabels),
                     selectedKey = currentPosition,
                     onSelected = onChangePosition,
-                    onExpand = expandTabs,
+                    onExpand = onExpand,
                     compactProgress = compactProgress,
                     compactSize = DockCompactHeight,
                     backdrop = backdrop,
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    modifier = Modifier.weight(1f).fillMaxHeight().handleExpandingTabTap(
+                        targetCompact, compactProgress, navigationItems.size, false, selectTab, separateSearch = false,
+                    ),
                 )
                 Box(
                     modifier = Modifier.size(SearchHostSize),
@@ -213,6 +215,46 @@ fun MainBottomBars(
 }
 
 /** 搜索按钮与导航栏共享收起进度。 */
+// During expansion Glasmio still assigns the whole capsule to onExpand.
+// Route a new tap to its destination without cutting off the spring or
+// changing the normal drag handler once the tabs have settled.
+@Composable
+private fun Modifier.handleExpandingTabTap(
+    targetCompact: State<Boolean>,
+    progress: State<Float>,
+    tabCount: Int,
+    mergeSearch: Boolean,
+    select: State<(Int) -> Unit>,
+    separateSearch: Boolean = !mergeSearch,
+): Modifier {
+    val layoutDirection = LocalLayoutDirection.current
+    return pointerInput(tabCount, mergeSearch, separateSearch, layoutDirection) {
+        awaitEachGesture {
+            val down = awaitFirstDown(pass = PointerEventPass.Initial)
+            if (targetCompact.value || progress.value <= 0f) return@awaitEachGesture
+            val searchWidth = if (separateSearch) (SearchHostSize + MainBottomBarGap).toPx() else 0f
+            val width = size.width - searchWidth
+            val x = if (layoutDirection == LayoutDirection.Ltr) down.position.x else size.width - down.position.x
+            if (x < 0f || x >= width) return@awaitEachGesture
+            val count = if (mergeSearch) tabCount + 1 else tabCount
+            val index = (x / width * count).toInt().coerceIn(0, count - 1)
+            down.consume()
+            while (true) {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                val change = event.changes.singleOrNull() ?: break
+                if (change.id != down.id || change.isConsumed ||
+                    (change.position - down.position).getDistance() > viewConfiguration.touchSlop
+                ) break
+                if (!change.pressed) {
+                    change.consume()
+                    if (!targetCompact.value) select.value(if (index == tabCount) SearchTabKey else index)
+                    break
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun GlassSearchButton(
     backdrop: Backdrop,

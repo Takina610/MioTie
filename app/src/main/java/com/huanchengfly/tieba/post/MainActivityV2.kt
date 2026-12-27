@@ -1,5 +1,9 @@
 package com.huanchengfly.tieba.post
 
+import androidx.core.view.WindowInsetsAnimationCompat
+import android.view.View
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import android.annotation.SuppressLint
 import android.app.job.JobInfo
 import android.app.job.JobScheduler
@@ -370,6 +374,44 @@ class MainActivityV2 : BaseComposeActivity() {
                 .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
             val jobScheduler = getSystemService(Context.JOB_SCHEDULER_SERVICE) as JobScheduler
             jobScheduler.schedule(builder.build())
+        }
+    }
+
+    // The translucent viewer changes system bar visibility for both windows on MIUI.
+    // Hold only the source window's bar insets. IME and other insets remain live.
+    private var preservingPhotoInsets = false
+
+    internal fun preservePhotoInsets() {
+        val saved = ViewCompat.getRootWindowInsets(window.decorView) ?: return
+        val content = findViewById<View>(android.R.id.content)
+        preservingPhotoInsets = true
+        ViewCompat.setOnApplyWindowInsetsListener(content) { _, insets ->
+            WindowInsetsCompat.Builder(insets).apply {
+                for (type in intArrayOf(WindowInsetsCompat.Type.statusBars(), WindowInsetsCompat.Type.navigationBars())) {
+                    setInsets(type, saved.getInsets(type))
+                    setVisible(type, saved.isVisible(type))
+                }
+            }.build()
+        }
+        // Compose also observes animation progress independently of onApplyWindowInsets.
+        ViewCompat.setWindowInsetsAnimationCallback(content, object : WindowInsetsAnimationCompat.Callback(
+            DISPATCH_MODE_STOP
+        ) {
+            override fun onProgress(
+                insets: WindowInsetsCompat,
+                runningAnimations: MutableList<WindowInsetsAnimationCompat>,
+            ) = insets
+        })
+    }
+
+    override fun onPostResume() {
+        super.onPostResume()
+        if (preservingPhotoInsets) {
+            preservingPhotoInsets = false
+            val content = findViewById<View>(android.R.id.content)
+            ViewCompat.setWindowInsetsAnimationCallback(content, null)
+            ViewCompat.setOnApplyWindowInsetsListener(content, null)
+            content.requestApplyInsets()
         }
     }
 

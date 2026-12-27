@@ -312,6 +312,7 @@ fun AnimatedVisibilityScope.MainPage(
     var bottomBarsExpanded by rememberSaveable { mutableStateOf(true) }
     val threshold = with(LocalDensity.current) { 64.dp.toPx() }
     val scrollHint = remember { mutableFloatStateOf(0f) }
+    val trackingScroll = remember { mutableStateOf(false) }
     val nestedScrollConnection = remember(floatingLayout, keepBottomBarExpanded, threshold, currentPosition) {
         object : NestedScrollConnection {
             private var distance = 0f
@@ -323,7 +324,10 @@ fun AnimatedVisibilityScope.MainPage(
                 source: NestedScrollSource,
             ): Offset {
                 if (!floatingLayout || keepBottomBarExpanded) return Offset.Zero
-                if (source == NestedScrollSource.UserInput) dragging = true
+                if (source == NestedScrollSource.UserInput) {
+                    dragging = true
+                    trackingScroll.value = true
+                }
                 if (!dragging) return Offset.Zero
                 val delta = if (bottomBarsExpanded) -consumed.y else consumed.y
                 distance = (distance + delta).coerceAtLeast(0f)
@@ -334,6 +338,11 @@ fun AnimatedVisibilityScope.MainPage(
                 }
                 scrollHint.floatValue = if (bottomBarsExpanded) distance / threshold else 0f
                 return Offset.Zero
+            }
+
+            override suspend fun onPreFling(available: Velocity): Velocity {
+                trackingScroll.value = false
+                return Velocity.Zero
             }
 
             override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
@@ -438,6 +447,7 @@ fun AnimatedVisibilityScope.MainPage(
                                     compact = bottomBarsCompact,
                                     mergeSearch = mergeSearch,
                                     scrollHint = scrollHint,
+                                    isTrackingScroll = trackingScroll,
                                     themeColors = themeColors,
                                 )
                             }

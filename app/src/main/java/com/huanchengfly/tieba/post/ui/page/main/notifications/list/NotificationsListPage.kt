@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.ExperimentalMaterialApi
 import androidx.compose.material.Text
@@ -55,10 +55,12 @@ import kotlinx.collections.immutable.persistentListOf
 @Composable
 fun NotificationsListPage(
     type: NotificationsType,
+    lazyListState: LazyListState,
     viewModel: NotificationsListViewModel = when (type) {
         NotificationsType.ReplyMe -> pageViewModel<NotificationsListUiIntent, ReplyMeListViewModel>()
         NotificationsType.AtMe -> pageViewModel<NotificationsListUiIntent, AtMeListViewModel>()
-    }
+    },
+    filters: @Composable () -> Unit,
 ) {
     LazyLoad(loaded = viewModel.initialized) {
         viewModel.send(NotificationsListUiIntent.Refresh)
@@ -90,7 +92,6 @@ fun NotificationsListPage(
         refreshing = isRefreshing,
         onRefresh = { viewModel.send(NotificationsListUiIntent.Refresh) }
     )
-    val lazyListState = rememberLazyListState()
     Box(
         modifier = Modifier.pullRefresh(pullRefreshState)
     ) {
@@ -111,6 +112,7 @@ fun NotificationsListPage(
                 ),
                 state = lazyListState,
             ) {
+                item(key = "notification-filters") { filters() }
                 items(
                     items = data,
                     key = { "${it.info.postId}_${it.info.replyer?.id}_${it.info.time}" },
