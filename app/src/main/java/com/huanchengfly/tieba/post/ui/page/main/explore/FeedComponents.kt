@@ -1,5 +1,7 @@
 package com.huanchengfly.tieba.post.ui.page.main.explore
 
+import androidx.compose.foundation.layout.PaddingValues
+import com.huanchengfly.tieba.post.ui.glass.LocalFloatingHeaderInset
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -50,6 +52,7 @@ internal fun FeedRefreshBox(
     if (supportsGlasmio) {
         GlasmioPullToRefreshBox(
             isRefreshing = refreshing,
+            indicatorPadding = PaddingValues(top = LocalFloatingHeaderInset.current),
             onRefresh = onRefresh,
             modifier = Modifier.fillMaxSize(),
         ) {
@@ -62,7 +65,7 @@ internal fun FeedRefreshBox(
             PullRefreshLogoIndicator(
                 refreshing = refreshing,
                 state = state,
-                modifier = Modifier.align(Alignment.TopCenter),
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = LocalFloatingHeaderInset.current),
                 backgroundColor = LocalGlassColors.current.elevatedBackground,
                 contentColor = LocalGlassColors.current.content,
             )

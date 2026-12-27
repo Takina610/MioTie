@@ -1,5 +1,7 @@
 package com.huanchengfly.tieba.post.ui.page.user.edit
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.huanchengfly.tieba.post.ui.widgets.compose.states.skeleton
 import android.app.Activity
 import android.graphics.Bitmap
 import android.graphics.drawable.Drawable
@@ -64,7 +66,6 @@ import com.bumptech.glide.Glide
 import com.bumptech.glide.request.target.CustomTarget
 import com.bumptech.glide.request.transition.Transition
 import com.github.panpf.sketch.compose.AsyncImage
-import com.eygraber.compose.placeholder.material.placeholder
 import com.stoyanvuchev.systemuibarstweaker.SystemBarStyle
 import com.stoyanvuchev.systemuibarstweaker.rememberSystemUIBarsTweaker
 import com.huanchengfly.tieba.post.R
@@ -292,7 +293,7 @@ fun EditProfileCard(
                     .size(64.dp)
                     .clip(CircleShape)
                     .align(Alignment.CenterHorizontally)
-                    .placeholder(visible = loading, color = MaterialTheme.colors.onSurface.copy(alpha = 0.08f))
+                    .skeleton(loading, CircleShape)
             ) {
                 AsyncImage(
                     imageUri = StringUtil.getAvatarUrl(portrait),
@@ -360,7 +361,7 @@ fun EditProfileCard(
                             end.linkTo(parent.end)
                             width = Dimension.fillToConstraints
                         }
-                        .placeholder(visible = loading, color = MaterialTheme.colors.onSurface.copy(alpha = 0.08f))
+                        .skeleton(loading, RoundedCornerShape(12.dp))
                 )
 
                 Text(
@@ -380,7 +381,7 @@ fun EditProfileCard(
                             end.linkTo(parent.end)
                             width = Dimension.fillToConstraints
                         }
-                        .placeholder(visible = loading, color = MaterialTheme.colors.onSurface.copy(alpha = 0.08f))
+                        .skeleton(loading, RoundedCornerShape(12.dp))
                 ) {
                     BaseTextField(
                         value = nickName,
@@ -412,7 +413,7 @@ fun EditProfileCard(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null
                         ) { onModifySex?.invoke() }
-                        .placeholder(visible = loading, color = MaterialTheme.colors.onSurface.copy(alpha = 0.08f))
+                        .skeleton(loading, RoundedCornerShape(12.dp))
                 ) {
                     Text(
                         text = stringResource(
@@ -457,7 +458,7 @@ fun EditProfileCard(
                             end.linkTo(parent.end)
                             width = Dimension.fillToConstraints
                         }
-                        .placeholder(visible = loading, color = MaterialTheme.colors.onSurface.copy(alpha = 0.08f)),
+                        .skeleton(loading, RoundedCornerShape(12.dp)),
                 )
             }
         }

@@ -1,8 +1,10 @@
 package com.huanchengfly.tieba.post.ui.page.main
 
-import io.github.neoruaa.glasmio.scaffold.glasmioNavigationScrollHint
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.graphics.ExperimentalAnimationGraphicsApi
 import androidx.compose.animation.graphics.res.rememberAnimatedVectorPainter
 import androidx.compose.foundation.layout.Arrangement
@@ -24,6 +26,7 @@ import androidx.compose.material.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,8 +56,9 @@ import com.huanchengfly.tieba.post.ui.glass.defaultGlassColors
 import com.huanchengfly.tieba.post.ui.glass.supportsGlasmio
 import com.kyant.backdrop.Backdrop
 import io.github.neoruaa.glasmio.icons.SfSymbol as TabSymbol
-import io.github.neoruaa.glasmio.ui.GlasmioBarButtonItemBadge
 import io.github.neoruaa.glasmio.scaffold.GlasmioNavigationBarWithTrailingItem
+import io.github.neoruaa.glasmio.scaffold.glasmioNavigationScrollHint
+import io.github.neoruaa.glasmio.ui.GlasmioBarButtonItemBadge
 import io.github.neoruaa.glasmio.ui.GlasmioTabItem
 import io.github.neoruaa.glasmio.ui.NavigationBarSurfaceHeight
 import kotlinx.collections.immutable.ImmutableList
@@ -99,11 +103,22 @@ fun MainBottomBars(
     scrollHint: State<Float>,
     themeColors: ExtendedColors = ExtendedTheme.colors,
 ) {
-    val compactProgress = animateFloatAsState(
+    val animation = animateFloatAsState(
         targetValue = if (compact) 1f else 0f,
-        animationSpec = spring(dampingRatio = 0.8f, stiffness = 438.65f, visibilityThreshold = 0.0001f),
+        animationSpec = if (compact) spring(dampingRatio = 0.8f, stiffness = 438.65f) else tween(180),
         label = "MainBottomBarsCompact",
     )
+    // Glasmio treats every nonzero progress as an expand target. On a tap,
+    // enable the tabs immediately and animate only the presentation layer.
+    val tapped = remember { mutableStateOf(false) }
+    LaunchedEffect(compact) { if (compact) tapped.value = false }
+    val expandTabs = {
+        tapped.value = true
+        onExpand()
+    }
+    val compactProgress = remember(animation) {
+        derivedStateOf { if (tapped.value) 0f else animation.value.coerceIn(0f, 1f) }
+    }
     val accentColor = MaterialTheme.colors.secondary
     val glassColors = remember(themeColors.isNightMode, accentColor) {
         defaultGlassColors(isDark = themeColors.isNightMode, accent = accentColor)
@@ -126,6 +141,11 @@ fun MainBottomBars(
                         .union(WindowInsets(bottom = MainBottomBarMargin))
                 )
                 .padding(horizontal = MainBottomBarHorizontalMargin)
+                .graphicsLayer {
+                    val remaining = if (tapped.value) animation.value.coerceIn(0f, 1f) else 0f
+                    scaleX = 1f - 0.06f * remaining
+                    scaleY = 1f - 0.08f * remaining
+                }
             if (supportsGlasmio) {
                 // MeiloX uses one contact surface for both the tab bar and the search lens.
                 val searchLabel = stringResource(R.string.button_search)
@@ -156,7 +176,7 @@ fun MainBottomBars(
                             navigationItems[key].onClick?.invoke()
                         }
                     },
-                    onExpand = onExpand,
+                    onExpand = expandTabs,
                     compactProgress = compactProgress,
                     modifier = barModifier.glasmioNavigationScrollHint(hint),
                 )
@@ -171,7 +191,7 @@ fun MainBottomBars(
                     items = rememberTabItems(navigationItems, currentPosition, tabLabels),
                     selectedKey = currentPosition,
                     onSelected = onChangePosition,
-                    onExpand = onExpand,
+                    onExpand = expandTabs,
                     compactProgress = compactProgress,
                     compactSize = DockCompactHeight,
                     backdrop = backdrop,

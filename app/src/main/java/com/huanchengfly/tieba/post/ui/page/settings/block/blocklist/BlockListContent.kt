@@ -1,5 +1,7 @@
 package com.huanchengfly.tieba.post.ui.page.settings.block.blocklist
 
+import com.huanchengfly.tieba.post.ui.widgets.compose.states.skeleton
+import androidx.compose.foundation.shape.CircleShape
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -22,7 +24,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.eygraber.compose.placeholder.material.placeholder
 import com.google.gson.reflect.TypeToken
 import com.huanchengfly.tieba.post.R
 import com.huanchengfly.tieba.post.models.database.Block
@@ -157,7 +158,6 @@ private fun Block.displaySubtitle(): String? = when {
 
 @Composable
 private fun BlockItemPlaceholder() {
-    val color = LocalGlassColors.current.elevatedBackground
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -170,7 +170,7 @@ private fun BlockItemPlaceholder() {
             modifier = Modifier
                 .width(160.dp)
                 .height(14.dp)
-                .placeholder(visible = true, color = color)
+                .skeleton(shape = CircleShape)
         )
     }
 }

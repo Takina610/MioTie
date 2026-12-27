@@ -1,5 +1,10 @@
 package com.huanchengfly.tieba.post.ui.page.forum.generaltablist
 
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import com.huanchengfly.tieba.post.ui.glass.LocalFloatingHeaderInset
+import com.huanchengfly.tieba.post.ui.widgets.compose.states.FeedSkeleton
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -167,10 +172,15 @@ fun GeneralTabListPage(
             .fillMaxSize()
             .pullRefresh(pullRefreshState)
     ) {
+        if (isRefreshing && threadList.isEmpty()) {
+            FeedSkeleton()
+            return@Box
+        }
         Column(
             modifier = Modifier.fillMaxSize()
         ) {
             if (navTabInfo.sub_tab_list.isNotEmpty()) {
+                Spacer(Modifier.height(LocalFloatingHeaderInset.current))
                 LazyRow(
                     modifier = Modifier.padding(vertical = 8.dp, horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -208,6 +218,7 @@ fun GeneralTabListPage(
                 modifier = Modifier.weight(1f)
             ) {
                 ThreadList(
+                    topInset = if (navTabInfo.sub_tab_list.isEmpty()) LocalFloatingHeaderInset.current else 0.dp,
                     state = lazyListState,
                     items = threadList,
                     onItemClicked = {
@@ -248,7 +259,7 @@ fun GeneralTabListPage(
         PullRefreshLogoIndicator(
             refreshing = isRefreshing,
             state = pullRefreshState,
-            modifier = Modifier.align(Alignment.TopCenter),
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = LocalFloatingHeaderInset.current),
             backgroundColor = ExtendedTheme.colors.pullRefreshIndicator,
             contentColor = ExtendedTheme.colors.onPrimary,
         )
@@ -288,6 +299,7 @@ private fun TopThreadItem(
 
 @Composable
 private fun ThreadList(
+    topInset: androidx.compose.ui.unit.Dp,
     state: androidx.compose.foundation.lazy.LazyListState,
     items: ImmutableList<ThreadItemData>,
     onItemClicked: (ThreadInfo) -> Unit,
@@ -305,7 +317,7 @@ private fun ThreadList(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         contentPadding = PaddingValues(
-            top = 4.dp,
+            top = topInset + 6.dp,
             bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         ),
         horizontalAlignment = Alignment.CenterHorizontally,

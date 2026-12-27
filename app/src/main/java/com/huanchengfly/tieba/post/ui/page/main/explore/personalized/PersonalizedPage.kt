@@ -1,5 +1,7 @@
 package com.huanchengfly.tieba.post.ui.page.main.explore.personalized
 
+import com.huanchengfly.tieba.post.ui.widgets.compose.states.FeedSkeleton
+import com.huanchengfly.tieba.post.ui.glass.LocalFloatingHeaderInset
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.core.FastOutLinearInEasing
@@ -170,7 +172,7 @@ fun PersonalizedPage(
         isError = isError,
         isLoading = isRefreshing,
         onReload = { viewModel.send(PersonalizedUiIntent.Refresh) },
-        loadingScreen = { FeedSpinner() },
+        loadingScreen = { FeedSkeleton() },
         emptyScreen = { FeedEmpty { reload() } },
         errorScreen = { FeedEmpty(error?.get()) { reload() } },
     ) {
@@ -252,7 +254,7 @@ fun PersonalizedPage(
 @Composable
 private fun BoxScope.RefreshTip(refreshCount: Int) {
     GlassSurface(
-        modifier = Modifier.align(Alignment.TopCenter).padding(top = 12.dp),
+        modifier = Modifier.align(Alignment.TopCenter).padding(top = LocalFloatingHeaderInset.current + 12.dp),
         shape = Capsule(),
     ) {
         Text(
@@ -286,7 +288,7 @@ private fun FeedList(
         state = state,
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
-        contentPadding = PaddingValues(top = 10.dp, bottom = LocalMainBottomInsets.current + 16.dp),
+        contentPadding = PaddingValues(top = LocalFloatingHeaderInset.current + 10.dp, bottom = LocalMainBottomInsets.current + 16.dp),
         modifier = Modifier.fillMaxWidth(),
     ) {
         itemsIndexed(

@@ -1,5 +1,7 @@
 package com.huanchengfly.tieba.post.ui.page.main.explore.hot
 
+import com.huanchengfly.tieba.post.ui.widgets.compose.states.FeedSkeleton
+import com.huanchengfly.tieba.post.ui.glass.LocalFloatingHeaderInset
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -103,13 +105,13 @@ fun HotPage(
     FeedRefreshBox(isLoading && (threadList.isNotEmpty() || topicList.isNotEmpty()), onRefresh = { viewModel.send(HotUiIntent.Load) }) {
         if (topicList.isEmpty() && threadList.isEmpty() && tabList.isEmpty()) {
             Box(Modifier.align(Alignment.Center)) {
-                if (isLoading) FeedSpinner() else FeedEmpty { viewModel.send(HotUiIntent.Load) }
+                if (isLoading) FeedSkeleton() else FeedEmpty { viewModel.send(HotUiIntent.Load) }
             }
             return@FeedRefreshBox
         }
         MyLazyColumn(
             verticalArrangement = Arrangement.spacedBy(12.dp),
-            contentPadding = PaddingValues(top = 10.dp, bottom = LocalMainBottomInsets.current + 16.dp),
+            contentPadding = PaddingValues(top = LocalFloatingHeaderInset.current + 10.dp, bottom = LocalMainBottomInsets.current + 16.dp),
             modifier = Modifier
                 .fillMaxWidth(),
         ) {

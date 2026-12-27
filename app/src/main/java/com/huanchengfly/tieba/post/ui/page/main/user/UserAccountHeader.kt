@@ -24,14 +24,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.eygraber.compose.placeholder.material.placeholder
 import com.github.panpf.sketch.compose.AsyncImage
 import com.huanchengfly.tieba.post.R
 import com.huanchengfly.tieba.post.models.database.Account
-import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
 import com.huanchengfly.tieba.post.ui.glass.IosTypography
 import com.huanchengfly.tieba.post.ui.glass.LocalGlassColors
 import com.huanchengfly.tieba.post.ui.glass.SfIcon
+import com.huanchengfly.tieba.post.ui.widgets.compose.states.skeleton
 import com.huanchengfly.tieba.post.utils.StringUtil
 import com.kyant.capsule.ContinuousRoundedRectangle
 
@@ -169,7 +168,6 @@ private fun UserStatDivider() {
 
 @Composable
 internal fun UserAccountPlaceholder() {
-    val placeholderColor = ExtendedTheme.colors.chip
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -180,20 +178,20 @@ internal fun UserAccountPlaceholder() {
             Box(
                 modifier = Modifier
                     .size(width = 140.dp, height = 28.dp)
-                    .placeholder(visible = true, color = placeholderColor)
+                    .skeleton(shape = CircleShape)
             )
             Spacer(modifier = Modifier.height(8.dp))
             Box(
                 modifier = Modifier
                     .size(width = 200.dp, height = 14.dp)
-                    .placeholder(visible = true, color = placeholderColor)
+                    .skeleton(shape = CircleShape)
             )
         }
         Spacer(modifier = Modifier.width(16.dp))
         Box(
             modifier = Modifier
                 .size(56.dp)
-                .placeholder(visible = true, color = placeholderColor)
+                .skeleton(shape = CircleShape)
         )
     }
 }

@@ -134,8 +134,6 @@ import com.ramcosta.composedestinations.animations.defaults.RootNavGraphDefaultA
 import com.ramcosta.composedestinations.animations.rememberAnimatedNavHostEngine
 import com.ramcosta.composedestinations.spec.DestinationSpec
 import com.ramcosta.composedestinations.spec.Direction
-import com.ramcosta.composedestinations.utils.currentDestinationAsState
-import com.ramcosta.composedestinations.utils.currentDestinationFlow
 import com.ramcosta.composedestinations.utils.toDestinationsNavigator
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -238,7 +236,7 @@ class MainActivityV2 : BaseComposeActivity() {
             field = value
             if (value != null && waitingNavCollectorToNavigate.get() && direction != null) {
                 launch {
-                    value.currentDestinationFlow
+                    value.currentBackStackEntryFlow
                         .take(1)
                         .collect {
                             if (waitingNavCollectorToNavigate.get() && direction != null) {
@@ -560,11 +558,14 @@ class MainActivityV2 : BaseComposeActivity() {
                 val navController = rememberNavController()
                 val engine = TiebaNavHostDefaults.rememberNavHostEngine()
                 val navigator = TiebaNavHostDefaults.rememberBottomSheetNavigator()
-                val currentDestination by navController.currentDestinationAsState()
 
                 navController.navigatorProvider += navigator
 
                 val currentEntry by navController.currentBackStackEntryAsState()
+                // The first entry can arrive before DestinationsNavHost registers its graph.
+                val currentDestination = currentEntry?.destination?.route?.let {
+                    NavGraphs.root.destinationsByRoute[it]
+                }
                 val canPreview = currentEntry?.destination?.navigatorName == "composable" &&
                     navController.previousBackStackEntry != null
                 val predictiveBack by rememberPreferenceAsState(
@@ -595,7 +596,7 @@ class MainActivityV2 : BaseComposeActivity() {
                 ) {
                     ModalBottomSheetLayout(
                         bottomSheetNavigator = navigator,
-                        sheetShape = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp),
+                        sheetShape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp),
                         sheetBackgroundColor = ExtendedTheme.colors.windowBackground,
                         scrimColor = Color.Black.copy(alpha = 0.32f),
                     ) {

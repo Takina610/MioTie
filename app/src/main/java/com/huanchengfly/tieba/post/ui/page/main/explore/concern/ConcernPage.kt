@@ -1,5 +1,7 @@
 package com.huanchengfly.tieba.post.ui.page.main.explore.concern
 
+import com.huanchengfly.tieba.post.ui.widgets.compose.states.FeedSkeleton
+import com.huanchengfly.tieba.post.ui.glass.LocalFloatingHeaderInset
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -75,7 +77,7 @@ fun ConcernPage(
     FeedRefreshBox(isRefreshing && data.isNotEmpty(), onRefresh = { viewModel.send(ConcernUiIntent.Refresh) }) {
         if (data.isEmpty()) {
             Box(Modifier.align(Alignment.Center)) {
-                if (isRefreshing) FeedSpinner() else FeedEmpty { viewModel.send(ConcernUiIntent.Refresh) }
+                if (isRefreshing) FeedSkeleton() else FeedEmpty { viewModel.send(ConcernUiIntent.Refresh) }
             }
             return@FeedRefreshBox
         }
@@ -91,7 +93,7 @@ fun ConcernPage(
                 state = lazyListState,
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp),
-                contentPadding = PaddingValues(top = 10.dp, bottom = LocalMainBottomInsets.current + 16.dp),
+                contentPadding = PaddingValues(top = LocalFloatingHeaderInset.current + 10.dp, bottom = LocalMainBottomInsets.current + 16.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 itemsIndexed(

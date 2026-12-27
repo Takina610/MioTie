@@ -1,5 +1,6 @@
 package com.huanchengfly.tieba.post.ui.page.history.list
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -48,6 +49,7 @@ import com.huanchengfly.tieba.post.utils.HistoryUtil
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun HistoryListPage(
+    contentPadding: PaddingValues,
     type: Int,
     viewModel: HistoryListViewModel = if (type == HistoryUtil.TYPE_THREAD) pageViewModel<ThreadHistoryListViewModel>() else pageViewModel<ForumHistoryListViewModel>()
 ) {
@@ -106,12 +108,13 @@ fun HistoryListPage(
             isEmpty = todayHistoryData.isEmpty() && beforeHistoryData.isEmpty()
         ) {
             MyLazyColumn(
+                contentPadding = contentPadding,
                 modifier = Modifier
                     .fillMaxSize(),
                 state = lazyListState
             ) {
                 if (todayHistoryData.isNotEmpty()) {
-                    stickyHeader(key = "TodayHistoryHeader") {
+                    item(key = "TodayHistoryHeader") {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -157,7 +160,7 @@ fun HistoryListPage(
                     }
                 }
                 if (beforeHistoryData.isNotEmpty()) {
-                    stickyHeader(key = "BeforeHistoryHeader") {
+                    item(key = "BeforeHistoryHeader") {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()

@@ -150,8 +150,7 @@ fun ThreadStorePage(
             isError = isError,
             isLoading = isRefreshing,
             modifier = Modifier
-                .fillMaxSize()
-                .padding(contentPaddings),
+                .fillMaxSize(),
             onReload = {
                 viewModel.send(ThreadStoreUiIntent.Refresh)
             },
@@ -176,7 +175,7 @@ fun ThreadStorePage(
                     loadEnd = !hasMore,
                     lazyListState = lazyListState
                 ) {
-                    MyLazyColumn(state = lazyListState) {
+                    MyLazyColumn(state = lazyListState, contentPadding = contentPaddings) {
                         items(
                             items = data,
                             key = { it.threadId }
@@ -218,7 +217,7 @@ fun ThreadStorePage(
                 PullRefreshLogoIndicator(
                     refreshing = isRefreshing,
                     state = pullRefreshState,
-                    modifier = Modifier.align(Alignment.TopCenter),
+                    modifier = Modifier.align(Alignment.TopCenter).padding(top = contentPaddings.calculateTopPadding()),
                     backgroundColor = ExtendedTheme.colors.pullRefreshIndicator,
                     contentColor = ExtendedTheme.colors.onPrimary,
                 )

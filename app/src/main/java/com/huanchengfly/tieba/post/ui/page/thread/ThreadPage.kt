@@ -1,26 +1,9 @@
 package com.huanchengfly.tieba.post.ui.page.thread
 
+import androidx.compose.foundation.layout.statusBars
+import com.huanchengfly.tieba.post.ui.glass.FloatingHeader
 import android.util.Log
 import androidx.compose.animation.AnimatedVisibilityScope
-import com.huanchengfly.tieba.post.ui.glass.sharedDock
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.material.SnackbarHost
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import com.huanchengfly.tieba.post.ui.glass.LocalGlassColors
-import com.huanchengfly.tieba.post.ui.glass.GlassSurface
-import com.huanchengfly.tieba.post.ui.glass.IosToastHost
-import com.huanchengfly.tieba.post.ui.page.main.explore.FeedSpinner
-import com.huanchengfly.tieba.post.ui.page.main.explore.FeedEmpty
-import com.huanchengfly.tieba.post.ui.glass.IosTypography
-import com.huanchengfly.tieba.post.ui.glass.IosSegmentedControl
-import com.huanchengfly.tieba.post.ui.glass.LocalGlassBackdrop
-import com.huanchengfly.tieba.post.ui.glass.MioGlassHost
-import com.huanchengfly.tieba.post.ui.glass.ToolbarMenuItem
-import com.huanchengfly.tieba.post.ui.glass.recordBackdropSource
-import com.huanchengfly.tieba.post.ui.glass.rememberRecordedBackdrop
-import com.huanchengfly.tieba.post.ui.page.settings.IosGlassPageScaffold
-import com.huanchengfly.tieba.post.ui.widgets.compose.LocalIosFeed
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -36,6 +19,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -56,6 +40,7 @@ import androidx.compose.material.Icon
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.ProvideTextStyle
 import androidx.compose.material.SnackbarDuration
+import androidx.compose.material.SnackbarHost
 import androidx.compose.material.SnackbarResult
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
@@ -67,6 +52,7 @@ import androidx.compose.material.pullrefresh.pullRefresh
 import androidx.compose.material.pullrefresh.rememberPullRefreshState
 import androidx.compose.material.rememberScaffoldState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -79,7 +65,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.buildAnnotatedString
@@ -114,11 +102,22 @@ import com.huanchengfly.tieba.post.models.database.History
 import com.huanchengfly.tieba.post.toJson
 import com.huanchengfly.tieba.post.toastShort
 import com.huanchengfly.tieba.post.ui.common.PbContentRender
-import com.huanchengfly.tieba.post.ui.common.PicContentRender
 import com.huanchengfly.tieba.post.ui.common.PbContentText
+import com.huanchengfly.tieba.post.ui.common.PicContentRender
 import com.huanchengfly.tieba.post.ui.common.PicWaterfallContentRender
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
 import com.huanchengfly.tieba.post.ui.common.theme.compose.pullRefreshIndicator
+import com.huanchengfly.tieba.post.ui.glass.GlassSurface
+import com.huanchengfly.tieba.post.ui.glass.IosSegmentedControl
+import com.huanchengfly.tieba.post.ui.glass.IosToastHost
+import com.huanchengfly.tieba.post.ui.glass.IosTypography
+import com.huanchengfly.tieba.post.ui.glass.LocalGlassBackdrop
+import com.huanchengfly.tieba.post.ui.glass.LocalGlassColors
+import com.huanchengfly.tieba.post.ui.glass.MioGlassHost
+import com.huanchengfly.tieba.post.ui.glass.ToolbarMenuItem
+import com.huanchengfly.tieba.post.ui.glass.recordBackdropSource
+import com.huanchengfly.tieba.post.ui.glass.rememberRecordedBackdrop
+import com.huanchengfly.tieba.post.ui.glass.sharedDock
 import com.huanchengfly.tieba.post.ui.page.LocalNavigator
 import com.huanchengfly.tieba.post.ui.page.ProvideNavigator
 import com.huanchengfly.tieba.post.ui.page.destinations.CopyTextDialogPageDestination
@@ -127,12 +126,11 @@ import com.huanchengfly.tieba.post.ui.page.destinations.ReplyPageDestination
 import com.huanchengfly.tieba.post.ui.page.destinations.SubPostsSheetPageDestination
 import com.huanchengfly.tieba.post.ui.page.destinations.ThreadPageDestination
 import com.huanchengfly.tieba.post.ui.page.destinations.UserProfilePageDestination
+import com.huanchengfly.tieba.post.ui.page.main.explore.FeedEmpty
+import com.huanchengfly.tieba.post.ui.page.main.explore.FeedSpinner
+import com.huanchengfly.tieba.post.ui.page.settings.IosGlassPageScaffold
 import com.huanchengfly.tieba.post.ui.widgets.compose.AgreeHeart
-import com.huanchengfly.tieba.post.ui.widgets.compose.RollingCount
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import com.huanchengfly.tieba.post.ui.widgets.compose.Avatar
-import com.huanchengfly.tieba.post.ui.widgets.compose.PullRefreshLogoIndicator
 import com.huanchengfly.tieba.post.ui.widgets.compose.BlockTip
 import com.huanchengfly.tieba.post.ui.widgets.compose.BlockableContent
 import com.huanchengfly.tieba.post.ui.widgets.compose.Button
@@ -143,12 +141,15 @@ import com.huanchengfly.tieba.post.ui.widgets.compose.Container
 import com.huanchengfly.tieba.post.ui.widgets.compose.ErrorScreen
 import com.huanchengfly.tieba.post.ui.widgets.compose.LazyLoad
 import com.huanchengfly.tieba.post.ui.widgets.compose.LoadMoreLayout
+import com.huanchengfly.tieba.post.ui.widgets.compose.LocalIosFeed
 import com.huanchengfly.tieba.post.ui.widgets.compose.LongClickMenu
 import com.huanchengfly.tieba.post.ui.widgets.compose.MyBackHandler
 import com.huanchengfly.tieba.post.ui.widgets.compose.MyLazyColumn
 import com.huanchengfly.tieba.post.ui.widgets.compose.MyScaffold
 import com.huanchengfly.tieba.post.ui.widgets.compose.OriginThreadCard
 import com.huanchengfly.tieba.post.ui.widgets.compose.PromptDialog
+import com.huanchengfly.tieba.post.ui.widgets.compose.PullRefreshLogoIndicator
+import com.huanchengfly.tieba.post.ui.widgets.compose.RollingCount
 import com.huanchengfly.tieba.post.ui.widgets.compose.Sizes
 import com.huanchengfly.tieba.post.ui.widgets.compose.UserHeader
 import com.huanchengfly.tieba.post.ui.widgets.compose.VerticalDivider
@@ -167,16 +168,17 @@ import com.huanchengfly.tieba.post.utils.StringUtil.getShortNumString
 import com.huanchengfly.tieba.post.utils.TiebaUtil
 import com.huanchengfly.tieba.post.utils.Util.getIconColorByLevel
 import com.huanchengfly.tieba.post.utils.appPreferences
+import com.kyant.capsule.ContinuousRoundedRectangle
 import com.ramcosta.composedestinations.annotation.DeepLink
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
+import kotlin.concurrent.thread
+import kotlin.math.max
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
-import kotlin.concurrent.thread
-import kotlin.math.max
 
 private fun getDescText(
     time: Long?,
@@ -1079,10 +1081,6 @@ fun AnimatedVisibilityScope.ThreadPage(
         val account = LocalAccount.current
         val desc = curSortType == ThreadSortType.SORT_TYPE_DESC
         val firstId = thread?.get { firstPostId }?.takeIf { it != 0L } ?: firstPost?.get { id } ?: 0L
-        val dock = rememberThreadDockScroll()
-        LaunchedEffect(dock, lazyListState.canScrollBackward) {
-            if (!lazyListState.canScrollBackward) dock.expand()
-        }
         val backdrop = rememberRecordedBackdrop()
         fun filterPosts(onlyAuthor: Boolean = isSeeLz, descending: Boolean = desc) {
             val sort = if (descending) ThreadSortType.SORT_TYPE_DESC else ThreadSortType.SORT_TYPE_DEFAULT
@@ -1099,7 +1097,10 @@ fun AnimatedVisibilityScope.ThreadPage(
                 isLoading = isRefreshing,
                 loadingScreen = {
                     CompositionLocalProvider(LocalIosFeed provides true) {
-                        ThreadPageSkeleton()
+                        Column(Modifier.fillMaxSize()) {
+                            ThreadToolbar(null, { navigator.navigateUp() }, {}, emptyList())
+                            ThreadPageSkeleton()
+                        }
                     }
                 },
                 errorScreen = {
@@ -1154,6 +1155,37 @@ fun AnimatedVisibilityScope.ThreadPage(
                         }
                     }
                 }
+                @Composable
+                fun ReplyFilters() {
+                    Container {
+                        Row(
+                            Modifier.fillMaxWidth().height(44.dp)
+                                .padding(horizontal = 16.dp, vertical = 6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            val count = replyCount
+                            IosSegmentedControl(
+                                items = listOf(
+                                    false to stringResource(R.string.title_thread_header, count.toString()),
+                                    true to stringResource(R.string.title_see_lz),
+                                ),
+                                selected = isSeeLz,
+                                onSelected = { filterPosts(onlyAuthor = it) },
+                                modifier = Modifier.weight(1.75f),
+                            )
+                            IosSegmentedControl(
+                                items = listOf(
+                                    false to stringResource(R.string.title_asc),
+                                    true to stringResource(R.string.title_desc),
+                                ),
+                                selected = desc,
+                                onSelected = { filterPosts(descending = it) },
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+                }
                 MyScaffold(
                     scaffoldState = scaffoldState,
                     backgroundColor = background,
@@ -1164,19 +1196,12 @@ fun AnimatedVisibilityScope.ThreadPage(
                             IosToastHost(host, bottomInset = 76.dp)
                         }
                     },
-                    topBar = {
-                        ThreadToolbar(
-                            forum = forum,
-                            onBack = { navigator.navigateUp() },
-                            onForumClick = { curForumName?.let { navigator.navigate(ForumPageDestination(it)) } },
-                            actions = actions,
-                        )
-                    },
-                ) { padding ->
+                ) {
+                    val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + ThreadToolbarHeight
                     CompositionLocalProvider(LocalIosFeed provides true) {
                         Box(
-                            Modifier.fillMaxSize().padding(padding).recordBackdropSource(backdrop)
-                                .background(background).nestedScroll(dock)
+                            Modifier.fillMaxSize().recordBackdropSource(backdrop)
+                                .background(background)
                                 .pullRefresh(state = pullRefreshState, enabled = enablePullRefresh)
                         ) {
                             LoadMoreLayout(
@@ -1223,7 +1248,7 @@ fun AnimatedVisibilityScope.ThreadPage(
                             ) {
                                 MyLazyColumn(
                                     state = lazyListState,
-                                    contentPadding = PaddingValues(top = 8.dp, bottom = bottomInset),
+                                    contentPadding = PaddingValues(top = topInset + 8.dp, bottom = bottomInset),
                                     verticalArrangement = Arrangement.spacedBy(12.dp),
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
@@ -1285,8 +1310,8 @@ fun AnimatedVisibilityScope.ThreadPage(
                                                                 modifier = Modifier
                                                                     .padding(horizontal = 16.dp)
                                                                     .padding(bottom = 16.dp)
-                                                                    .clip(RoundedCornerShape(6.dp))
-                                                                    .background(ExtendedTheme.colors.floorCard)
+                                                                    .clip(ContinuousRoundedRectangle(16.dp))
+                                                                    .background(LocalGlassColors.current.content.copy(alpha = 0.055f))
                                                                     .debounceClickable(onClick = {
                                                                         navigator.navigate(
                                                                             ThreadPageDestination(
@@ -1317,35 +1342,8 @@ fun AnimatedVisibilityScope.ThreadPage(
                                             }
                                         }
                                     }
-                                    stickyHeader(key = "ThreadHeader") {
-                                        Container {
-                                            Row(
-                                                Modifier.fillMaxWidth().background(background)
-                                                    .padding(horizontal = 16.dp, vertical = 6.dp),
-                                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                            ) {
-                                                val count = replyCount
-                                                IosSegmentedControl(
-                                                    items = listOf(
-                                                        false to stringResource(R.string.title_thread_header, count.toString()),
-                                                        true to stringResource(R.string.title_see_lz),
-                                                    ),
-                                                    selected = isSeeLz,
-                                                    onSelected = { filterPosts(onlyAuthor = it) },
-                                                    modifier = Modifier.weight(1.75f),
-                                                )
-                                                IosSegmentedControl(
-                                                    items = listOf(
-                                                        false to stringResource(R.string.title_asc),
-                                                        true to stringResource(R.string.title_desc),
-                                                    ),
-                                                    selected = desc,
-                                                    onSelected = { filterPosts(descending = it) },
-                                                    modifier = Modifier.weight(1f),
-                                                )
-                                            }
-                                        }
+                                    item(key = "ThreadHeader") {
+                                        ReplyFilters()
                                     }
                                     if (curSortType == ThreadSortType.SORT_TYPE_DESC) {
                                         latestPosts(true)
@@ -1446,11 +1444,23 @@ fun AnimatedVisibilityScope.ThreadPage(
                             PullRefreshLogoIndicator(
                                 refreshing = isRefreshing,
                                 state = pullRefreshState,
-                                modifier = Modifier.align(Alignment.TopCenter),
+                                modifier = Modifier.align(Alignment.TopCenter).padding(top = topInset),
                                 backgroundColor = ExtendedTheme.colors.pullRefreshIndicator,
                                 contentColor = ExtendedTheme.colors.onPrimary,
                             )
                         }
+                    }
+                    FloatingHeader(
+                        source = backdrop,
+                        background = background,
+                        tintIntensity = 0.42f,
+                    ) {
+                        ThreadToolbar(
+                            forum = forum,
+                            onBack = { navigator.navigateUp() },
+                            onForumClick = { curForumName?.let { navigator.navigate(ForumPageDestination(it)) } },
+                            actions = actions,
+                        )
                     }
                 }
             }
@@ -1459,7 +1469,6 @@ fun AnimatedVisibilityScope.ThreadPage(
                     CompositionLocalProvider(LocalGlassBackdrop provides backdrop) {
                         MioGlassHost {
                             ThreadDock(
-                                compact = dock.compact,
                                 canReply = account != null && !context.appPreferences.hideReply,
                                 canCollect = account != null,
                                 agreed = hasThreadAgreed,
@@ -1722,8 +1731,8 @@ fun PostCard(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .then(paddingModifier)
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(ExtendedTheme.colors.floorCard)
+                                .clip(ContinuousRoundedRectangle(16.dp))
+                                .background(LocalGlassColors.current.content.copy(alpha = 0.055f))
                                 .padding(vertical = 12.dp),
                             verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {

@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredHeightIn
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -41,25 +42,22 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.Badge
-import androidx.compose.material.BadgedBox
 import androidx.compose.material.Checkbox
-import androidx.compose.material.CircularProgressIndicator
 import androidx.compose.material.Icon
 import androidx.compose.material.IconButton
 import androidx.compose.material.LocalTextStyle
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Surface
-import androidx.compose.material.Tab
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.outlined.EmojiEmotions
-import androidx.compose.material.icons.outlined.InsertPhoto
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
@@ -72,7 +70,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -86,9 +84,9 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
@@ -102,7 +100,6 @@ import androidx.compose.ui.window.PopupProperties
 import androidx.core.widget.addTextChangedListener
 import com.github.panpf.sketch.compose.AsyncImage
 import com.google.accompanist.drawablepainter.rememberDrawablePainter
-import com.huanchengfly.tieba.post.App
 import com.huanchengfly.tieba.post.R
 import com.huanchengfly.tieba.post.arch.GlobalEvent
 import com.huanchengfly.tieba.post.arch.collectPartialAsState
@@ -110,27 +107,33 @@ import com.huanchengfly.tieba.post.arch.emitGlobalEvent
 import com.huanchengfly.tieba.post.arch.onEvent
 import com.huanchengfly.tieba.post.arch.onGlobalEvent
 import com.huanchengfly.tieba.post.arch.pageViewModel
-import com.huanchengfly.tieba.post.models.database.Draft
 import com.huanchengfly.tieba.post.models.database.MemeEmoticon
 import com.huanchengfly.tieba.post.pxToDpFloat
 import com.huanchengfly.tieba.post.repository.MemeRepository
 import com.huanchengfly.tieba.post.toMD5
 import com.huanchengfly.tieba.post.toastShort
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
+import com.huanchengfly.tieba.post.ui.glass.GlassEmphasis
+import com.huanchengfly.tieba.post.ui.glass.GlassIconButton
+import com.huanchengfly.tieba.post.ui.glass.IosSegmentedControl
+import com.huanchengfly.tieba.post.ui.glass.IosSheetActionButton
+import com.huanchengfly.tieba.post.ui.glass.IosSheetHandle
+import com.huanchengfly.tieba.post.ui.glass.IosTypography
+import com.huanchengfly.tieba.post.ui.glass.LocalGlassBackdrop
+import com.huanchengfly.tieba.post.ui.glass.LocalGlassColors
+import com.huanchengfly.tieba.post.ui.glass.MioGlassHost
+import com.huanchengfly.tieba.post.ui.glass.SfIcon
+import com.huanchengfly.tieba.post.ui.glass.defaultGlassColors
 import com.huanchengfly.tieba.post.ui.page.destinations.ReplyPageDestination
+import com.huanchengfly.tieba.post.ui.page.main.explore.FeedSpinner
 import com.huanchengfly.tieba.post.ui.page.reply.ReplyPanelType.EMOJI
 import com.huanchengfly.tieba.post.ui.page.reply.ReplyPanelType.IMAGE
 import com.huanchengfly.tieba.post.ui.page.reply.ReplyPanelType.NONE
 import com.huanchengfly.tieba.post.ui.utils.imeNestedScroll
 import com.huanchengfly.tieba.post.ui.widgets.compose.BaseDialog
 import com.huanchengfly.tieba.post.ui.widgets.compose.BaseTextField
-import com.huanchengfly.tieba.post.ui.widgets.compose.Dialog
-import com.huanchengfly.tieba.post.ui.widgets.compose.DialogNegativeButton
-import com.huanchengfly.tieba.post.ui.widgets.compose.DialogPositiveButton
 import com.huanchengfly.tieba.post.ui.widgets.compose.DialogState
 import com.huanchengfly.tieba.post.ui.widgets.compose.MyBackHandler
-import com.huanchengfly.tieba.post.ui.widgets.compose.PagerTabIndicator
-import com.huanchengfly.tieba.post.ui.widgets.compose.TabRow
 import com.huanchengfly.tieba.post.ui.widgets.compose.VerticalDivider
 import com.huanchengfly.tieba.post.ui.widgets.compose.rememberDialogState
 import com.huanchengfly.tieba.post.ui.widgets.edittext.widget.UndoableEditText
@@ -143,12 +146,14 @@ import com.huanchengfly.tieba.post.utils.StringUtil
 import com.huanchengfly.tieba.post.utils.appPreferences
 import com.huanchengfly.tieba.post.utils.hideKeyboard
 import com.huanchengfly.tieba.post.utils.showKeyboard
+import com.kyant.backdrop.backdrops.rememberCanvasBackdrop
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import com.ramcosta.composedestinations.spec.DestinationStyleBottomSheet
+import java.util.UUID
+import kotlin.math.max
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collect
@@ -156,8 +161,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.launch
-import java.util.UUID
-import kotlin.math.max
 
 data class ReplyArgs(
     val forumId: Long,
@@ -182,7 +185,7 @@ fun ReplyDialog(
     ) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp),
+            shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp),
             color = ExtendedTheme.colors.windowBackground,
             elevation = 0.dp,
         ) {
@@ -310,15 +313,10 @@ internal fun ReplyPageContent(
     }
     val textLength by remember { derivedStateOf { curText.length } }
     val isTextEmpty by remember { derivedStateOf { curText.isEmpty() } }
-    var topTitle = when (replyType) {
+    val topTitle = when (replyType) {
         ReplyType.TOPIC_THREAD -> context.getString(R.string.title_thread)
-        else -> context.getString(R.string.title_reply)
-    }
-    LaunchedEffect(replyType) {
-        topTitle = when (replyType) {
-            ReplyType.TOPIC_THREAD -> context.getString(R.string.title_thread)
-            else -> context.getString(R.string.title_reply)
-        }
+        else -> replyUserName?.takeIf { it.isNotBlank() }?.let { context.getString(R.string.hint_reply, it) }
+            ?: context.getString(R.string.title_reply)
     }
     LaunchedEffect(replyType, editTextView) {
         editTextView?.hint = when {
@@ -469,364 +467,301 @@ internal fun ReplyPageContent(
 
     val textFieldScrollState = rememberScrollState()
 
-    val parentModifier = if (curKeyboardType == NONE && !closingPanel) {
-        Modifier
-            .fillMaxWidth()
-            .navigationBarsPadding()
-            .consumeWindowInsets(WindowInsets.ime)
-    } else {
-        Modifier
-            .fillMaxWidth()
-            .navigationBarsPadding()
-            .consumeWindowInsets(WindowInsets.ime)
-    }
-
-    Column(
-        modifier = parentModifier
-//            .onFirstVisible() {
-//                if (editTextView != null) {
-//                    showKeyboard()
-//                }
-//            }
-            .onVisibilityChanged { visibility ->
-                if (imeAnimationEnd && (visibility && imeAnimationTargetHeight == 0)) {
-                    showKeyboard()
-                }
-                if (imeAnimationEnd && (!visibility && imeAnimationTargetHeight > 10)) {
-                    hideKeyboard()
-                }
-            }
-            .padding(bottom = with(density) {
-                imeAnimationTargetHeight.toDp()
-            }),
-        verticalArrangement = Arrangement.Bottom
-    ) {
-        Row(
-            modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "$topTitle",
-                modifier = Modifier.weight(1f),
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                text = "$textLength",
-                style = MaterialTheme.typography.caption,
-                color = ExtendedTheme.colors.textSecondary
-            )
-        }
-        VerticalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-        if (isTopicThread) {
-            BaseTextField(
-                value = threadTitle,
-                onValueChange = { if (it.length <= 31) threadTitle = it },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                singleLine = true,
-                textStyle = MaterialTheme.typography.subtitle1.copy(
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp,
-                ),
-                keyboardOptions = KeyboardOptions(
-                    capitalization = KeyboardCapitalization.Sentences,
-                ),
-                placeholder = {
-                    Text(
-                        text = stringResource(id = R.string.hint_thread_title),
-                        style = MaterialTheme.typography.subtitle1.copy(fontSize = 15.sp),
-                        color = ExtendedTheme.colors.textSecondary,
-                    )
-                },
-            )
-            VerticalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-        }
-        Box(
-            modifier = Modifier
-                .wrapContentHeight()
-                .fillMaxWidth()
-                .imeNestedScroll(textFieldScrollState),
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp)
-                    .requiredHeightIn(min = minResult, max = maxResult)
-                    .verticalScroll(textFieldScrollState)
+    val colors = defaultGlassColors(ExtendedTheme.colors.isNightMode, MaterialTheme.colors.secondary)
+    val source = rememberCanvasBackdrop { drawRect(colors.groupedBackground) }
+    val warningDialogState = rememberDialogState()
+    val parentModifier = Modifier.fillMaxWidth().background(colors.groupedBackground)
+        .navigationBarsPadding().consumeWindowInsets(WindowInsets.ime)
+    CompositionLocalProvider(LocalGlassColors provides colors, LocalGlassBackdrop provides source) {
+        MioGlassHost {
+            Column(
+                modifier = parentModifier
+        //            .onFirstVisible() {
+        //                if (editTextView != null) {
+        //                    showKeyboard()
+        //                }
+        //            }
+                    .onVisibilityChanged { visibility ->
+                        if (imeAnimationEnd && (visibility && imeAnimationTargetHeight == 0)) {
+                            showKeyboard()
+                        }
+                        if (imeAnimationEnd && (!visibility && imeAnimationTargetHeight > 10)) {
+                            hideKeyboard()
+                        }
+                    }
+                    .padding(bottom = with(density) {
+                        imeAnimationTargetHeight.toDp()
+                    }),
+                verticalArrangement = Arrangement.Bottom
             ) {
-                AndroidView(
-                    factory = { ctx ->
-                        (View.inflate(
-                            ctx,
-                            R.layout.layout_reply_edit_text,
-                            null
-                        ) as UndoableEditText).apply {
-                            editTextView = this
-                            hint = when {
-                                isTopicThread -> ctx.getString(R.string.tip_thread_content)
-                                subPostId != null && subPostId != 0L && replyUserName != null ->
-                                    ctx.getString(R.string.hint_reply, replyUserName)
-                                else -> ctx.getString(R.string.tip_reply)
-                            }
-                            setOnFocusChangeListener { _, hasFocus ->
-                                if (hasFocus) {
-                                    switchToPanel(NONE)
-                                }
-                            }
-                            addTextChangedListener(
-                                afterTextChanged = {
-                                    coroutineScope.launch {
-                                        curTextFlow.emit(it?.toString() ?: "")
+                IosSheetHandle()
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    GlassIconButton(onClick = onBack, enabled = !isReplying, modifier = Modifier.size(36.dp)) {
+                        SfIcon("xmark", stringResource(R.string.btn_close), size = 17.dp)
+                    }
+                    Text(
+                        text = topTitle,
+                        modifier = Modifier.weight(1f),
+                        style = IosTypography.headline, color = colors.content,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                    Text("$textLength", style = IosTypography.caption, color = colors.secondaryContent)
+                }
+                if (isTopicThread) {
+                    BaseTextField(
+                        value = threadTitle,
+                        onValueChange = { if (it.length <= 31) threadTitle = it },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                        singleLine = true,
+                        textStyle = MaterialTheme.typography.subtitle1.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp,
+                        ),
+                        keyboardOptions = KeyboardOptions(
+                            capitalization = KeyboardCapitalization.Sentences,
+                        ),
+                        placeholder = {
+                            Text(
+                                text = stringResource(id = R.string.hint_thread_title),
+                                style = MaterialTheme.typography.subtitle1.copy(fontSize = 15.sp),
+                                color = ExtendedTheme.colors.textSecondary,
+                            )
+                        },
+                    )
+                    VerticalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                }
+                Box(
+                    modifier = Modifier
+                        .wrapContentHeight()
+                        .fillMaxWidth()
+                        .imeNestedScroll(textFieldScrollState),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp)
+                            .requiredHeightIn(min = minResult, max = maxResult)
+                            .verticalScroll(textFieldScrollState)
+                    ) {
+                        AndroidView(
+                            factory = { ctx ->
+                                (View.inflate(
+                                    ctx,
+                                    R.layout.layout_reply_edit_text,
+                                    null
+                                ) as UndoableEditText).apply {
+                                    editTextView = this
+                                setTextColor(colors.content.toArgb())
+                                setHintTextColor(colors.secondaryContent.toArgb())
+                                textSize = 17f
+                                    hint = when {
+                                        isTopicThread -> ctx.getString(R.string.tip_thread_content)
+                                        subPostId != null && subPostId != 0L && replyUserName != null ->
+                                            ctx.getString(R.string.hint_reply, replyUserName)
+                                        else -> ctx.getString(R.string.tip_reply)
+                                    }
+                                    setOnFocusChangeListener { _, hasFocus ->
+                                        if (hasFocus) {
+                                            switchToPanel(NONE)
+                                        }
+                                    }
+                                    addTextChangedListener(
+                                        afterTextChanged = {
+                                            coroutineScope.launch {
+                                                curTextFlow.emit(it?.toString() ?: "")
+                                            }
+                                        }
+                                    )
+                                    if (waitEditTextToSet) {
+                                        waitEditTextToSet = false
+                                        this.setText(StringUtil.getEmoticonContent(this, initialText))
+                                        this.setSelection(initialText.length)
                                     }
                                 }
-                            )
-                            if (waitEditTextToSet) {
-                                waitEditTextToSet = false
-                                this.setText(StringUtil.getEmoticonContent(this, initialText))
-                                this.setSelection(initialText.length)
-                            }
-                        }
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .wrapContentHeight(align = Alignment.Top)
-                )
-            }
-//            BaseTextField(
-//                value = text,
-//                onValueChange = { text = it },
-//                modifier = Modifier
-//                    .fillMaxWidth()
-//                    .padding(16.dp)
-//                    .requiredHeightIn(min = minResult, max = maxResult)
-//                    .focusRequester(focusRequester)
-//                    .verticalScroll(textFieldScrollState)
-//                    .onFocusChanged {
-//                        Log.i("ReplyPage", "onFocusChanged: $it")
-//                        if (it.hasFocus) {
-//                            switchToKeyboard(NONE)
-//                        }
-//                    },
-//                placeholder = { Text(text = stringResource(id = R.string.tip_reply)) },
-//            )
-        }
-        Row(
-            modifier = Modifier.padding(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(24.dp)
-        ) {
-            IconButton(
-                onClick = { switchToPanel(EMOJI) },
-                modifier = Modifier.size(24.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.EmojiEmotions,
-                    contentDescription = stringResource(id = R.string.insert_emotions),
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-            if (postId == null || postId == 0L) {
-                IconButton(
-                    onClick = { switchToPanel(IMAGE) },
-                    modifier = Modifier.size(24.dp)
-                ) {
-                    BadgedBox(
-                        badge = {
-                            if (selectedImageList.isNotEmpty()) {
-                                Badge(
-                                    backgroundColor = ExtendedTheme.colors.accent,
-                                    contentColor = ExtendedTheme.colors.background,
-                                ) {
-                                    Text(
-                                        text = "${selectedImageList.size}",
-                                        style = MaterialTheme.typography.caption
-                                    )
-                                }
-                            }
-                        }
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.InsertPhoto,
-                            contentDescription = stringResource(id = R.string.insert_photo),
-                            modifier = Modifier.size(24.dp)
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .wrapContentHeight(align = Alignment.Top)
                         )
                     }
                 }
-            }
-//            IconButton(
-//                onClick = { switchToPanel(VOICE) },
-//                modifier = Modifier.size(24.dp)
-//            ) {
-//                Icon(
-//                    imageVector = Icons.Outlined.KeyboardVoice,
-//                    contentDescription = stringResource(id = R.string.insert_voice),
-//                    modifier = Modifier.size(24.dp)
-//                )
-//            }
-            Spacer(modifier = Modifier.weight(1f))
-            if (isReplying) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(24.dp),
-                    strokeWidth = 2.dp,
-                    color = ExtendedTheme.colors.primary
-                )
-            } else {
-                IconButton(
-                    onClick = {
-                        val replyContent = if (subPostId == null || subPostId == 0L) {
-                            getText()
-                        } else {
-                            "回复 #(reply, ${replyUserPortrait}, ${replyUserName}) :${getText()}"
-                        }
-                        if (selectedImageList.isEmpty()) {
-                            viewModel.send(
-                                ReplyUiIntent.Send(
-                                    content = replyContent,
-                                    forumId = forumId,
-                                    forumName = forumName,
-                                    threadId = threadId,
-                                    tbs = curTbs,
-                                    title = threadTitle.takeIf { isTopicThread },
-                                    postId = postId,
-                                    subPostId = subPostId,
-                                    replyUserId = replyUserId
-                                )
-                            )
-                        } else {
-                            waitUploadSuccessToSend = true
-                            viewModel.send(
-                                ReplyUiIntent.UploadImages(
-                                    forumName,
-                                    selectedImageList,
-                                    isOriginImage
-                                )
-                            )
-                        }
-                    },
-                    enabled = canSend,
-                    modifier = Modifier.size(24.dp)
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.Send,
-                        contentDescription = stringResource(id = R.string.send_reply),
-                        modifier = Modifier.size(24.dp)
+                    GlassIconButton(onClick = { switchToPanel(EMOJI) }) {
+                        Icon(
+                            imageVector = Icons.Outlined.EmojiEmotions,
+                            contentDescription = stringResource(R.string.insert_emotions),
+                            tint = if (curKeyboardType == EMOJI) colors.accent else colors.content,
+                        )
+                    }
+                    if (postId == null || postId == 0L) {
+                        GlassIconButton(onClick = { switchToPanel(IMAGE) }) {
+                            SfIcon("photo", stringResource(R.string.insert_photo),
+                                tint = if (curKeyboardType == IMAGE) colors.accent else colors.content)
+                        }
+                        if (selectedImageList.isNotEmpty()) {
+                            Text(selectedImageList.size.toString(), style = IosTypography.subheadline, color = colors.accent)
+                        }
+                    }
+                    Spacer(Modifier.weight(1f))
+                    if (isReplying) {
+                        FeedSpinner(28.dp)
+                    } else {
+                        GlassIconButton(
+                            onClick = {
+                            val replyContent = if (subPostId == null || subPostId == 0L) {
+                                    getText()
+                                } else {
+                                    "回复 #(reply, ${replyUserPortrait}, ${replyUserName}) :${getText()}"
+                                }
+                                if (selectedImageList.isEmpty()) {
+                                    viewModel.send(
+                                        ReplyUiIntent.Send(
+                                            content = replyContent,
+                                            forumId = forumId,
+                                            forumName = forumName,
+                                            threadId = threadId,
+                                            tbs = curTbs,
+                                            title = threadTitle.takeIf { isTopicThread },
+                                            postId = postId,
+                                            subPostId = subPostId,
+                                            replyUserId = replyUserId
+                                        )
+                                    )
+                                } else {
+                                    waitUploadSuccessToSend = true
+                                    viewModel.send(
+                                        ReplyUiIntent.UploadImages(
+                                            forumName,
+                                            selectedImageList,
+                                            isOriginImage
+                                        )
+                                    )
+                                }
+                            },
+                            enabled = canSend,
+                            emphasis = if (canSend) GlassEmphasis.Prominent else GlassEmphasis.Regular,
+                        ) {
+                            SfIcon("paperplane", stringResource(R.string.send_reply))
+                        }
+                    }
+                }
+                if (curKeyboardType != NONE) {
+                    Column(modifier = Modifier.height(panelHeight)) {
+                        when (curKeyboardType) {
+                            EMOJI -> {
+                                EmoticonPanel(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 8.dp),
+                                    onEmoticonClick = { emoticon ->
+                                        insertEmoticon("#(${emoticon.name})")
+                                    },
+                                    onMemeClick = { meme ->
+                                        insertEmoticon(MemeRepository.buildSharpText(meme))
+                                    }
+                                )
+                            }
+
+                            IMAGE -> {
+                                ImagePanel(
+                                    selectedImages = selectedImageList,
+                                    onNewImageSelected = { uris ->
+                                        viewModel.send(ReplyUiIntent.AddImage(uris.map { it.toString() }))
+                                    },
+                                    onRemoveImage = {
+                                        viewModel.send(ReplyUiIntent.RemoveImage(it))
+                                    },
+                                    isOriginImage = isOriginImage,
+                                    onIsOriginImageChange = {
+                                        viewModel.send(ReplyUiIntent.ToggleIsOriginImage(it))
+                                    },
+                                    modifier = Modifier
+                                        .padding(16.dp, 8.dp)
+                                        .fillMaxSize(),
+                                )
+                            }
+
+                            else -> {}
+                        }
+                    }
+                } else if (closingPanel) {
+                    Spacer(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(panelHeight)
                     )
                 }
             }
-        }
-//        Spacer(
-//            modifier = Modifier
-//                .fillMaxWidth()
-//                .windowInsetsPadding(WindowInsets.ime)
-//        )
-        if (curKeyboardType != NONE) {
-            Column(modifier = Modifier.height(panelHeight)) {
-                when (curKeyboardType) {
-                    EMOJI -> {
-                        EmoticonPanel(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 8.dp),
-                            onEmoticonClick = { emoticon ->
-                                insertEmoticon("#(${emoticon.name})")
-                            },
-                            onMemeClick = { meme ->
-                                insertEmoticon(MemeRepository.buildSharpText(meme))
-                            }
-                        )
-                    }
 
-                    IMAGE -> {
-                        ImagePanel(
-                            selectedImages = selectedImageList,
-                            onNewImageSelected = { uris ->
-                                viewModel.send(ReplyUiIntent.AddImage(uris.map { it.toString() }))
-                            },
-                            onRemoveImage = {
-                                viewModel.send(ReplyUiIntent.RemoveImage(it))
-                            },
-                            isOriginImage = isOriginImage,
-                            onIsOriginImageChange = {
-                                viewModel.send(ReplyUiIntent.ToggleIsOriginImage(it))
-                            },
-                            modifier = Modifier
-                                .padding(16.dp, 8.dp)
-                                .fillMaxSize(),
-                        )
-                    }
+        //    DisposableEffect(Unit) {
+        //        if (editTextView != null) {
+        //            showKeyboard()
+        //        }
+        //
+        //        onDispose {
+        //            if (editTextView != null) {
+        //                hideKeyboard()
+        //            }
+        //        }
+        //    }
 
-                    else -> {}
+            fun getDispatchUri(): Uri {
+                return if (postId != null) {
+                    Uri.parse("com.baidu.tieba://unidispatch/pb?obj_locate=comment_lzl_cut_guide&obj_source=wise&obj_name=index&obj_param2=chrome&has_token=0&qd=scheme&refer=tieba.baidu.com&wise_sample_id=3000232_2&hightlight_anchor_pid=${postId}&is_anchor_to_comment=1&comment_sort_type=0&fr=bpush&tid=${threadId}")
+                } else {
+                    Uri.parse("com.baidu.tieba://unidispatch/pb?obj_locate=pb_reply&obj_source=wise&obj_name=index&obj_param2=chrome&has_token=0&qd=scheme&refer=tieba.baidu.com&wise_sample_id=3000232_2-99999_9&fr=bpush&tid=${threadId}")
                 }
             }
-        } else if (closingPanel) {
-            Spacer(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(panelHeight)
-            )
-        }
-    }
 
-//    DisposableEffect(Unit) {
-//        if (editTextView != null) {
-//            showKeyboard()
-//        }
-//
-//        onDispose {
-//            if (editTextView != null) {
-//                hideKeyboard()
-//            }
-//        }
-//    }
-
-    fun getDispatchUri(): Uri {
-        return if (postId != null) {
-            Uri.parse("com.baidu.tieba://unidispatch/pb?obj_locate=comment_lzl_cut_guide&obj_source=wise&obj_name=index&obj_param2=chrome&has_token=0&qd=scheme&refer=tieba.baidu.com&wise_sample_id=3000232_2&hightlight_anchor_pid=${postId}&is_anchor_to_comment=1&comment_sort_type=0&fr=bpush&tid=${threadId}")
-        } else {
-            Uri.parse("com.baidu.tieba://unidispatch/pb?obj_locate=pb_reply&obj_source=wise&obj_name=index&obj_param2=chrome&has_token=0&qd=scheme&refer=tieba.baidu.com&wise_sample_id=3000232_2-99999_9&fr=bpush&tid=${threadId}")
-        }
-    }
-
-    fun launchOfficialApp() {
-        val intent = Intent(Intent.ACTION_VIEW).setData(getDispatchUri())
-        val resolveInfos =
-            context.packageManager.queryIntentActivities(
-                intent,
-                PackageManager.MATCH_DEFAULT_ONLY
-            ).filter { it.activityInfo.packageName != context.packageName }
-        try {
-            if (resolveInfos.isNotEmpty()) {
-                context.startActivity(intent)
-            } else {
-                context.toastShort(R.string.toast_official_client_not_install)
+            fun launchOfficialApp() {
+                val intent = Intent(Intent.ACTION_VIEW).setData(getDispatchUri())
+                val resolveInfos =
+                    context.packageManager.queryIntentActivities(
+                        intent,
+                        PackageManager.MATCH_DEFAULT_ONLY
+                    ).filter { it.activityInfo.packageName != context.packageName }
+                try {
+                    if (resolveInfos.isNotEmpty()) {
+                        context.startActivity(intent)
+                    } else {
+                        context.toastShort(R.string.toast_official_client_not_install)
+                    }
+                } catch (e: ActivityNotFoundException) {
+                    context.toastShort(R.string.toast_official_client_not_install)
+                }
             }
-        } catch (e: ActivityNotFoundException) {
-            context.toastShort(R.string.toast_official_client_not_install)
+
+            BaseDialog(dialogState = warningDialogState) {
+                Column(
+                    Modifier.fillMaxWidth().background(colors.elevatedBackground, RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
+                        .navigationBarsPadding().padding(horizontal = 20.dp).padding(bottom = 16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    IosSheetHandle()
+                    Text(stringResource(R.string.title_dialog_reply_warning), style = IosTypography.headline, color = colors.content)
+                    Text(stringResource(R.string.message_dialog_reply_warning), style = IosTypography.body,
+                        color = colors.secondaryContent, modifier = Modifier.padding(vertical = 8.dp))
+                    IosSheetActionButton(stringResource(R.string.button_official_client_reply),
+                        onClick = { dismiss(); launchOfficialApp() }, prominent = true, modifier = Modifier.fillMaxWidth())
+                    IosSheetActionButton(stringResource(R.string.btn_continue_reply),
+                        onClick = { dismiss() }, modifier = Modifier.fillMaxWidth())
+                    IosSheetActionButton(stringResource(R.string.btn_cancel_reply),
+                        onClick = { dismiss(); onBack() }, modifier = Modifier.fillMaxWidth())
+                }
+            }
         }
     }
-
-    val warningDialogState = rememberDialogState()
-    Dialog(
-        dialogState = warningDialogState,
-        title = { Text(text = stringResource(id = R.string.title_dialog_reply_warning)) },
-        buttons = {
-            DialogPositiveButton(
-                text = stringResource(id = R.string.button_official_client_reply),
-                onClick = { launchOfficialApp() }
-            )
-            DialogNegativeButton(text = stringResource(id = R.string.btn_continue_reply))
-            DialogNegativeButton(
-                text = stringResource(id = R.string.btn_cancel_reply),
-                onClick = { onBack() }
-            )
-        },
-    ) {
-        Text(
-            text = stringResource(id = R.string.message_dialog_reply_warning),
-            modifier = Modifier.padding(horizontal = 24.dp)
-        )
-    }
-
     LaunchedEffect(Unit) {
         if (context.appPreferences.postOrReplyWarning) {
             warningDialogState.show()
@@ -893,64 +828,16 @@ private fun EmoticonPanel(
         } else {
             val coroutineScope = rememberCoroutineScope()
             val pagerState = rememberPagerState { 3 }
-            TabRow(
-                selectedTabIndex = pagerState.currentPage,
-                indicator = { tabPositions ->
-                    PagerTabIndicator(pagerState = pagerState, tabPositions = tabPositions)
-                },
-                divider = {},
-                backgroundColor = Color.Transparent,
-                contentColor = ExtendedTheme.colors.primary,
-            ) {
-                Tab(
-                    selected = pagerState.currentPage == 0,
-                    onClick = { coroutineScope.launch { pagerState.animateScrollToPage(0) } },
-                    selectedContentColor = ExtendedTheme.colors.primary,
-                    unselectedContentColor = ExtendedTheme.colors.textSecondary,
-                ) {
-                    Box(
-                        modifier = Modifier.height(48.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = stringResource(id = R.string.title_meme_classic),
-                            fontSize = 13.sp
-                        )
-                    }
-                }
-                Tab(
-                    selected = pagerState.currentPage == 1,
-                    onClick = { coroutineScope.launch { pagerState.animateScrollToPage(1) } },
-                    selectedContentColor = ExtendedTheme.colors.primary,
-                    unselectedContentColor = ExtendedTheme.colors.textSecondary,
-                ) {
-                    Box(
-                        modifier = Modifier.height(48.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = stringResource(id = R.string.title_meme_collect),
-                            fontSize = 13.sp
-                        )
-                    }
-                }
-                Tab(
-                    selected = pagerState.currentPage == 2,
-                    onClick = { coroutineScope.launch { pagerState.animateScrollToPage(2) } },
-                    selectedContentColor = ExtendedTheme.colors.primary,
-                    unselectedContentColor = ExtendedTheme.colors.textSecondary,
-                ) {
-                    Box(
-                        modifier = Modifier.height(48.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = stringResource(id = R.string.title_meme_diy),
-                            fontSize = 13.sp
-                        )
-                    }
-                }
-            }
+            IosSegmentedControl(
+                items = listOf(
+                    0 to stringResource(R.string.title_meme_classic),
+                    1 to stringResource(R.string.title_meme_collect),
+                    2 to stringResource(R.string.title_meme_diy),
+                ),
+                selected = pagerState.currentPage,
+                onSelected = { coroutineScope.launch { pagerState.animateScrollToPage(it) } },
+                modifier = Modifier.fillMaxWidth().padding(8.dp),
+            )
             HorizontalPager(
                 state = pagerState,
                 modifier = Modifier.weight(1f),

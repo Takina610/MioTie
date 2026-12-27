@@ -22,26 +22,28 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.huanchengfly.tieba.post.R
 import com.huanchengfly.tieba.post.arch.collectPartialAsState
 import com.huanchengfly.tieba.post.arch.pageViewModel
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
 import com.huanchengfly.tieba.post.ui.common.theme.compose.pullRefreshIndicator
+import com.huanchengfly.tieba.post.ui.glass.IosGroupedList
+import com.huanchengfly.tieba.post.ui.glass.IosTypography
+import com.huanchengfly.tieba.post.ui.glass.LocalFloatingHeaderInset
+import com.huanchengfly.tieba.post.ui.glass.LocalGlassColors
 import com.huanchengfly.tieba.post.ui.page.LocalNavigator
-import com.huanchengfly.tieba.post.ui.page.main.LocalMainBottomInsets
 import com.huanchengfly.tieba.post.ui.page.destinations.SubPostsPageDestination
 import com.huanchengfly.tieba.post.ui.page.destinations.ThreadPageDestination
 import com.huanchengfly.tieba.post.ui.page.destinations.UserProfilePageDestination
+import com.huanchengfly.tieba.post.ui.page.main.LocalMainBottomInsets
 import com.huanchengfly.tieba.post.ui.widgets.compose.Avatar
-import com.huanchengfly.tieba.post.ui.widgets.compose.PullRefreshLogoIndicator
 import com.huanchengfly.tieba.post.ui.widgets.compose.BlockTip
 import com.huanchengfly.tieba.post.ui.widgets.compose.BlockableContent
-import com.huanchengfly.tieba.post.ui.widgets.compose.Container
 import com.huanchengfly.tieba.post.ui.widgets.compose.EmoticonText
 import com.huanchengfly.tieba.post.ui.widgets.compose.LazyLoad
 import com.huanchengfly.tieba.post.ui.widgets.compose.LoadMoreLayout
 import com.huanchengfly.tieba.post.ui.widgets.compose.MyLazyColumn
+import com.huanchengfly.tieba.post.ui.widgets.compose.PullRefreshLogoIndicator
 import com.huanchengfly.tieba.post.ui.widgets.compose.Sizes
 import com.huanchengfly.tieba.post.ui.widgets.compose.UserHeader
 import com.huanchengfly.tieba.post.ui.widgets.compose.debounceClickable
@@ -62,7 +64,7 @@ fun NotificationsListPage(
         viewModel.send(NotificationsListUiIntent.Refresh)
         viewModel.initialized = true
     }
-    val context = LocalContext.current
+    val colors = LocalGlassColors.current
     val navigator = LocalNavigator.current
     val isRefreshing by viewModel.uiState.collectPartialAsState(
         prop1 = NotificationsListUiState::isRefreshing,
@@ -102,8 +104,10 @@ fun NotificationsListPage(
         ) {
             MyLazyColumn(
                 contentPadding = PaddingValues(
-                    top = 4.dp,
-                    bottom = 4.dp + LocalMainBottomInsets.current
+                    start = 16.dp,
+                    end = 16.dp,
+                    top = LocalFloatingHeaderInset.current + 6.dp,
+                    bottom = 12.dp + LocalMainBottomInsets.current
                 ),
                 state = lazyListState,
             ) {
@@ -111,43 +115,38 @@ fun NotificationsListPage(
                     items = data,
                     key = { "${it.info.postId}_${it.info.replyer?.id}_${it.info.time}" },
                 ) { (info, blocked) ->
-                    Container {
-                        BlockableContent(
-                            blocked = blocked,
-                            blockedTip = {
-                                BlockTip {
-                                    Text(
-                                        text = stringResource(id = R.string.tip_blocked_message)
-                                    )
+                    BlockableContent(
+                        blocked = blocked,
+                        blockedTip = {
+                            IosGroupedList(Modifier.padding(vertical = 5.dp)) {
+                                Box(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                                    BlockTip { Text(stringResource(R.string.tip_blocked_message)) }
                                 }
-                            },
-                            modifier = Modifier
-                                .padding(horizontal = 16.dp, vertical = 12.dp)
-                        ) {
+                            }
+                        },
+                    ) {
+                        fun openMessage(fromQuote: Boolean) {
+                            val threadId = info.threadId?.toLongOrNull() ?: return
+                            val postId = info.postId?.toLongOrNull() ?: return
+                            if (info.isFloor == "1") {
+                                // Only the quote link targets quotePid. Resolve the parent from the reply otherwise.
+                                navigator.navigate(
+                                    SubPostsPageDestination(
+                                        threadId = threadId,
+                                        postId = if (fromQuote) info.quotePid?.toLongOrNull() ?: 0L else 0L,
+                                        subPostId = postId,
+                                        loadFromSubPost = true,
+                                    )
+                                )
+                            } else {
+                                navigator.navigate(ThreadPageDestination(threadId = threadId, postId = postId))
+                            }
+                        }
+                        IosGroupedList(Modifier.padding(vertical = 5.dp)) {
                             Column(
                                 modifier = Modifier
-                                    .debounceClickable(onClick =  {
-                                        if (info.isFloor == "1") {
-                                            navigator.navigate(
-                                                SubPostsPageDestination(
-                                                    threadId = info.threadId!!.toLong(),
-                                                    //postId = if (info.quotePid != null) info.quotePid.toLong() else 0,
-                                                    //quotePid引用不确定，可能为postId，也可能未subPostId,导致子楼加载失败或者子回复异常
-                                                    //先传0，在子楼页面获取正确的postId
-                                                    postId = 0,
-                                                    subPostId = info.postId!!.toLong(),
-                                                    loadFromSubPost = true
-                                                )
-                                            )
-                                        } else {
-                                            navigator.navigate(
-                                                ThreadPageDestination(
-                                                    threadId = info.threadId!!.toLong(),
-                                                    postId = info.postId!!.toLong()
-                                                )
-                                            )
-                                        }
-                                    })
+                                    .fillMaxWidth()
+                                    .debounceClickable(onClick = { openMessage(fromQuote = false) })
                                     .padding(horizontal = 16.dp, vertical = 12.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
@@ -162,8 +161,9 @@ fun NotificationsListPage(
                                         },
                                         name = {
                                             Text(
-                                                text = info.replyer.nameShow ?: info.replyer.name
-                                                ?: ""
+                                                text = info.replyer.nameShow ?: info.replyer.name.orEmpty(),
+                                                style = IosTypography.headline,
+                                                color = colors.content,
                                             )
                                         },
                                         onClick = {
@@ -174,12 +174,18 @@ fun NotificationsListPage(
                                                 text = DateTimeUtils.getRelativeTimeString(
                                                     LocalContext.current,
                                                     info.time!!
-                                                )
+                                                ),
+                                                style = IosTypography.caption,
+                                                color = colors.secondaryContent,
                                             )
                                         },
                                     ) {}
                                 }
-                                EmoticonText(text = info.content ?: "")
+                                EmoticonText(
+                                    text = info.content.orEmpty(),
+                                    color = colors.content,
+                                    fontSize = IosTypography.body.fontSize,
+                                )
                                 val quoteText = if (type == NotificationsType.ReplyMe) {
                                     if ("1" == info.isFloor) {
                                         info.quoteContent
@@ -192,38 +198,20 @@ fun NotificationsListPage(
                                 } else {
                                     info.title
                                 }
-                                if (quoteText != null) {
+                                if (!quoteText.isNullOrBlank()) {
                                     EmoticonText(
                                         text = quoteText,
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .clip(RoundedCornerShape(6.dp))
-                                            .debounceClickable(onClick =  {
-                                                if (info.isFloor == "1") {
-                                                    navigator.navigate(
-                                                        SubPostsPageDestination(
-                                                            threadId = info.threadId!!.toLong(),
-                                                            postId = if (info.quotePid != null) info.quotePid.toLong() else 0,
-                                                            subPostId = info.postId!!.toLong(),
-                                                            loadFromSubPost = true
-                                                        )
-                                                    )
-                                                } else {
-                                                    navigator.navigate(
-                                                        ThreadPageDestination(
-                                                            threadId = info.threadId!!.toLong(),
-                                                            postId = info.postId!!.toLong()
-                                                        )
-                                                    )
-                                                }
-                                            })
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .debounceClickable(onClick = { openMessage(fromQuote = true) })
                                             .background(
-                                                ExtendedTheme.colors.chip,
-                                                RoundedCornerShape(6.dp)
+                                                colors.groupedBackground,
+                                                RoundedCornerShape(12.dp)
                                             )
-                                            .padding(8.dp),
-                                        color = ExtendedTheme.colors.onChip,
-                                        fontSize = 12.sp,
+                                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                                        color = colors.secondaryContent,
+                                        fontSize = IosTypography.subheadline.fontSize,
                                     )
                                 }
                             }
@@ -236,7 +224,7 @@ fun NotificationsListPage(
         PullRefreshLogoIndicator(
             refreshing = isRefreshing,
             state = pullRefreshState,
-            modifier = Modifier.align(Alignment.TopCenter),
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = LocalFloatingHeaderInset.current),
             backgroundColor = ExtendedTheme.colors.pullRefreshIndicator,
             contentColor = ExtendedTheme.colors.onPrimary,
         )

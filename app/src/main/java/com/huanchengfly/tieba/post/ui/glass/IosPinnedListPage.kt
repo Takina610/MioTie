@@ -1,5 +1,8 @@
 package com.huanchengfly.tieba.post.ui.glass
 
+import androidx.compose.ui.layout.layout
+import androidx.compose.runtime.compositionLocalOf
+import com.kyant.backdrop.Backdrop
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -214,6 +217,41 @@ private fun BackdropEffectScope.topBarProgressiveBlur(
         shader = VerticalProgressiveBlurShader,
         appliesTint = true,
     )
+}
+
+internal val LocalFloatingHeaderInset = compositionLocalOf { 0.dp }
+
+/** The fade extends below the controls without increasing their layout or touch bounds. */
+@Composable
+internal fun FloatingHeader(
+    source: Backdrop,
+    background: Color,
+    modifier: Modifier = Modifier,
+    progress: () -> Float = { 1f },
+    tintIntensity: Float = 0.78f,
+    content: @Composable () -> Unit,
+) {
+    val blur = LocalGlassAppearance.current.usesBackdrop
+    Box(modifier.fillMaxWidth()) {
+        Box(
+            Modifier.matchParentSize()
+                .layout { measurable, constraints ->
+                    val extra = if (blur && constraints.maxHeight > 0) 34.dp.roundToPx() else 0
+                    val height = constraints.maxHeight + extra
+                    val layer = measurable.measure(constraints.copy(minHeight = height, maxHeight = height))
+                    layout(layer.width, constraints.maxHeight) { layer.place(0, 0) }
+                }
+                .graphicsLayer { alpha = if (blur) progress().coerceIn(0f, 1f) else 1f }
+                .then(
+                    if (blur) Modifier.drawPlainBackdrop(
+                        backdrop = source,
+                        shape = { RectangleShape },
+                        effects = { topBarProgressiveBlur(10.dp.toPx(), background, tintIntensity) },
+                    ) else Modifier.background(background.copy(alpha = 1f))
+                )
+        )
+        CompositionLocalProvider(LocalGlassBackdrop provides source, content = content)
+    }
 }
 
 @Composable

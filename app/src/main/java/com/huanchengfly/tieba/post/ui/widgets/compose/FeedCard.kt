@@ -1,15 +1,14 @@
 package com.huanchengfly.tieba.post.ui.widgets.compose
 
+import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.util.Log
-import android.content.Intent
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.EaseOutCubic
 import androidx.compose.animation.core.FastOutLinearInEasing
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -58,6 +57,7 @@ import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.PhotoSizeSelectActual
 import androidx.compose.material.icons.rounded.SwapCalls
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -82,6 +82,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -94,9 +95,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastForEach
 import androidx.compose.ui.util.fastForEachIndexed
-import com.eygraber.compose.placeholder.PlaceholderHighlight
 import com.eygraber.compose.placeholder.material.placeholder
-import com.eygraber.compose.placeholder.material.shimmer
 import com.huanchengfly.tieba.post.App
 import com.huanchengfly.tieba.post.R
 import com.huanchengfly.tieba.post.api.models.ThreadBean
@@ -116,12 +115,12 @@ import com.huanchengfly.tieba.post.findActivity
 import com.huanchengfly.tieba.post.goToActivity
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
 import com.huanchengfly.tieba.post.ui.common.windowsizeclass.WindowWidthSizeClass
-import androidx.compose.ui.semantics.Role
 import com.huanchengfly.tieba.post.ui.glass.IosTypography
 import com.huanchengfly.tieba.post.ui.glass.LocalGlassColors
 import com.huanchengfly.tieba.post.ui.glass.SfIcon
 import com.huanchengfly.tieba.post.ui.page.photoview.PhotoViewActivity
 import com.huanchengfly.tieba.post.ui.utils.getPhotoViewData
+import com.huanchengfly.tieba.post.ui.widgets.compose.states.PostSkeletonCard
 import com.huanchengfly.tieba.post.ui.widgets.compose.video.DefaultVideoPlayerController
 import com.huanchengfly.tieba.post.ui.widgets.compose.video.OnFullScreenModeChangedListener
 import com.huanchengfly.tieba.post.ui.widgets.compose.video.VideoPlayerSource
@@ -376,49 +375,7 @@ fun ThreadContent(
 
 @Composable
 fun FeedCardPlaceholder() {
-    Card(
-        header = { UserHeaderPlaceholder(avatarSize = Sizes.Small) },
-        content = {
-            Text(
-                text = "TitlePlaceholder",
-                style = MaterialTheme.typography.subtitle1,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .placeholder(
-                        visible = true,
-                        color = MaterialTheme.colors.onSurface.copy(alpha = 0.08f),
-                        highlight = PlaceholderHighlight.shimmer(),
-                    )
-            )
-
-            Text(
-                text = "Text",
-                style = MaterialTheme.typography.body1,
-                fontSize = 15.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .placeholder(
-                        visible = true,
-                        color = MaterialTheme.colors.onSurface.copy(alpha = 0.08f),
-                        highlight = PlaceholderHighlight.shimmer(),
-                    )
-            )
-        },
-        action = {
-            Row(modifier = Modifier.fillMaxWidth()) {
-                repeat(3) {
-                    ActionBtnPlaceholder(
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
-        }
-    )
+    CompositionLocalProvider(LocalIosFeed provides true) { PostSkeletonCard(textLines = 3) }
 }
 
 @Composable
@@ -1309,30 +1266,6 @@ fun FeedCard(
         onClick = { onClick(item.get()) },
         modifier = modifier,
     )
-}
-
-@Composable
-private fun ActionBtnPlaceholder(
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier = Modifier
-            .padding(vertical = 16.dp)
-            .then(modifier),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center,
-    ) {
-        Text(
-            text = "Button",
-            style = MaterialTheme.typography.caption,
-            modifier = Modifier
-                .placeholder(
-                    visible = true,
-                    color = MaterialTheme.colors.onSurface.copy(alpha = 0.08f),
-                    highlight = PlaceholderHighlight.shimmer(),
-                ),
-        )
-    }
 }
 
 @Composable

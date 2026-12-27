@@ -143,7 +143,7 @@ fun HistoryPage(
                 }
             )
         }
-    ) {
+    ) { insets ->
         ProvideNavigator(navigator = navigator) {
             HorizontalPager(
                 state = pagerState,
@@ -153,9 +153,9 @@ fun HistoryPage(
                 userScrollEnabled = true,
             ) {
                 if (it == 0) {
-                    HistoryListPage(type = HistoryUtil.TYPE_THREAD)
+                    HistoryListPage(type = HistoryUtil.TYPE_THREAD, contentPadding = insets)
                 } else {
-                    HistoryListPage(type = HistoryUtil.TYPE_FORUM)
+                    HistoryListPage(type = HistoryUtil.TYPE_FORUM, contentPadding = insets)
                 }
             }
         }

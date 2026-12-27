@@ -196,12 +196,15 @@ fun HotTopicListPage(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(contentPaddings)
                 .pullRefresh(pullRefreshState)
         ) {
             MyLazyColumn(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
-                contentPadding = PaddingValues(16.dp)
+                contentPadding = PaddingValues(
+                    start = 16.dp, end = 16.dp,
+                    top = contentPaddings.calculateTopPadding() + 16.dp,
+                    bottom = contentPaddings.calculateBottomPadding() + 16.dp,
+                )
             ) {
                 itemsIndexed(
                     items = topicList,
@@ -237,7 +240,7 @@ fun HotTopicListPage(
             PullRefreshLogoIndicator(
                 refreshing = isRefreshing,
                 state = pullRefreshState,
-                modifier = Modifier.align(Alignment.TopCenter),
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = contentPaddings.calculateTopPadding()),
                 backgroundColor = ExtendedTheme.colors.pullRefreshIndicator,
                 contentColor = ExtendedTheme.colors.onPrimary,
             )

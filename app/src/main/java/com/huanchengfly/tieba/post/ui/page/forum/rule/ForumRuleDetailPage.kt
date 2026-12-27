@@ -101,12 +101,13 @@ fun ForumRuleDetailPage(
                         }
                     )
                 }
-            ) {
+            ) { insets ->
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp)
-                        .verticalScroll(rememberScrollState()),
+                        .verticalScroll(rememberScrollState())
+                        .padding(insets),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     Text(text = title, style = MaterialTheme.typography.h5)

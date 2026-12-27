@@ -1,6 +1,5 @@
 package com.huanchengfly.tieba.post.ui.widgets.compose
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,6 +9,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.ProvideTextStyle
 import androidx.compose.material.Text
@@ -21,10 +21,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.eygraber.compose.placeholder.PlaceholderHighlight
-import com.eygraber.compose.placeholder.material.shimmer
-import com.eygraber.compose.placeholder.material.placeholder
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
+import com.huanchengfly.tieba.post.ui.widgets.compose.states.skeleton
 
 @Composable
 fun UserHeaderPlaceholder(
@@ -37,21 +35,13 @@ fun UserHeaderPlaceholder(
         name = {
             Text(
                 text = "Username",
-                modifier = Modifier.placeholder(
-                    visible = true,
-                    color = MaterialTheme.colors.onSurface.copy(alpha = 0.08f),
-                    highlight = PlaceholderHighlight.shimmer(),
-                )
+                modifier = Modifier.skeleton(shape = CircleShape)
             )
         },
         desc = {
             Text(
                 text = "Desc",
-                modifier = Modifier.placeholder(
-                    visible = true,
-                    color = MaterialTheme.colors.onSurface.copy(alpha = 0.08f),
-                    highlight = PlaceholderHighlight.shimmer(),
-                )
+                modifier = Modifier.skeleton(shape = CircleShape)
             )
         }
     )

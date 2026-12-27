@@ -1,5 +1,10 @@
 package com.huanchengfly.tieba.post.ui.widgets.compose
 
+import com.kyant.backdrop.Backdrop
+import com.huanchengfly.tieba.post.ui.glass.FloatingHeader
+import com.huanchengfly.tieba.post.ui.glass.rememberRecordedBackdrop
+import com.huanchengfly.tieba.post.ui.glass.recordBackdropSource
+import com.huanchengfly.tieba.post.ui.glass.LocalGlassAppearance
 import android.content.Context
 import android.os.Build
 import android.view.RoundedCorner
@@ -154,7 +159,8 @@ private fun Context.roundedCornerRadiusBottom(): Int {
 fun MyScaffold(
     modifier: Modifier = Modifier,
     scaffoldState: ScaffoldState = rememberScaffoldState(),
-    topBar: @Composable () -> Unit = {},
+    topBar: (@Composable () -> Unit)? = null,
+    headerBackdrop: Backdrop? = null,
     bottomBar: @Composable () -> Unit = {},
     snackbarHost: @Composable (SnackbarHostState) -> Unit = { SwipeToDismissSnackbarHost(it) },
     floatingActionButton: @Composable () -> Unit = {},
@@ -176,10 +182,17 @@ fun MyScaffold(
             if (backgroundColor == Color.Transparent) {
                 PageBackground(Modifier.matchParentSize())
             }
+            val recorded = if (topBar != null && headerBackdrop == null) rememberRecordedBackdrop() else null
+            val source = headerBackdrop ?: recorded
+            val tint = if (backgroundColor == Color.Transparent) ExtendedTheme.colors.background else backgroundColor
             Scaffold(
                 modifier,
                 scaffoldState,
-                topBar,
+                {
+                    if (source != null && topBar != null) {
+                        FloatingHeader(source, tint, content = topBar)
+                    }
+                },
                 bottomBar,
                 snackbarHost,
                 floatingActionButton,
@@ -194,7 +207,13 @@ fun MyScaffold(
                 drawerScrimColor,
                 backgroundColor,
                 contentColor,
-                content
+                { insets ->
+                    if (recorded != null && LocalGlassAppearance.current.usesBackdrop) {
+                        Box(Modifier.fillMaxSize().recordBackdropSource(recorded)) { content(insets) }
+                    } else {
+                        content(insets)
+                    }
+                }
             )
         }
     }

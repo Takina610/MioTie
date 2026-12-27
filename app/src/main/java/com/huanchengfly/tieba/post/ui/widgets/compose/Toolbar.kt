@@ -293,7 +293,7 @@ fun TitleCentredToolbar(
     TopAppBarContainer(
         topBar = {
             TopAppBar(
-                backgroundColor = ExtendedTheme.colors.topBar,
+                backgroundColor = Color.Transparent,
                 contentColor = ExtendedTheme.colors.onTopBar,
                 elevation = 0.dp
             ) {
@@ -358,7 +358,7 @@ fun Toolbar(
     title: @Composable (() -> Unit),
     navigationIcon: (@Composable () -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
-    backgroundColor: Color = ExtendedTheme.colors.topBar,
+    backgroundColor: Color = Color.Transparent,
     contentColor: Color = ExtendedTheme.colors.onTopBar,
     insets: Boolean = true,
     content: (@Composable ColumnScope.() -> Unit)? = null,
@@ -410,7 +410,7 @@ fun TopAppBarContainer(
         Spacer(
             modifier = statusBarModifier
                 .fillMaxWidth()
-                .background(color = ExtendedTheme.colors.topBar.calcStatusBarColor())
+
         )
         Column(
             modifier = Modifier
@@ -429,8 +429,7 @@ fun TopAppBarContainer(
         content?.let {
             Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .background(color = ExtendedTheme.colors.topBar),
+                    .fillMaxWidth(),
             ) {
                 content()
             }

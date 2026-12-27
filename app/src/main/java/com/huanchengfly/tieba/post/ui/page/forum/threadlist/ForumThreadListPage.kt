@@ -1,5 +1,12 @@
 package com.huanchengfly.tieba.post.ui.page.forum.threadlist
 
+import androidx.compose.foundation.background
+import com.huanchengfly.tieba.post.ui.glass.LocalGlassColors
+import com.huanchengfly.tieba.post.ui.glass.IosTypography
+import androidx.compose.foundation.layout.Spacer
+import com.huanchengfly.tieba.post.ui.glass.LocalFloatingHeaderInset
+import com.huanchengfly.tieba.post.ui.widgets.compose.states.FeedSkeleton
+import androidx.compose.runtime.CompositionLocalProvider
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,7 +27,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.ExperimentalMaterialApi
-import androidx.compose.material.MaterialTheme
 import androidx.compose.material.SnackbarResult
 import androidx.compose.material.Text
 import androidx.compose.material.pullrefresh.rememberPullRefreshState
@@ -32,7 +38,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.huanchengfly.tieba.post.R
 import com.huanchengfly.tieba.post.api.models.protos.OriginThreadInfo
 import com.huanchengfly.tieba.post.api.models.protos.ThreadInfo
@@ -146,17 +151,21 @@ private fun TopThreadItem(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Chip(
+        val colors = LocalGlassColors.current
+        Text(
             text = type,
-            shape = RoundedCornerShape(3.dp)
+            style = IosTypography.caption,
+            color = colors.accent,
+            modifier = Modifier.background(colors.accent.copy(alpha = 0.14f), RoundedCornerShape(50))
+                .padding(horizontal = 10.dp, vertical = 4.dp),
         )
         Text(
             text = title,
-            style = MaterialTheme.typography.subtitle2,
+            style = IosTypography.subheadline,
+            color = colors.content,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
-            fontSize = 15.sp
         )
     }
 }
@@ -184,7 +193,7 @@ private fun ThreadList(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxWidth(),
         contentPadding = PaddingValues(
-            top = 4.dp,
+            top = LocalFloatingHeaderInset.current + 6.dp,
             bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         )
     ) {
@@ -342,10 +351,16 @@ fun ForumThreadListPage(
     Box(
         modifier = Modifier.fillMaxSize()
     ) {
+        if (isRefreshing && threadList.isEmpty()) {
+            FeedSkeleton()
+            return@Box
+        }
         Column(
             modifier = Modifier.fillMaxSize()
         ) {
-            if (isGood) {
+            val hasCategories = isGood && goodClassifies.isNotEmpty()
+            if (hasCategories) {
+                Spacer(Modifier.height(LocalFloatingHeaderInset.current))
                 GoodClassifyTabs(
                     goodClassifyHolders = goodClassifies,
                     selectedItem = goodClassifyId,
@@ -381,6 +396,7 @@ fun ForumThreadListPage(
                 isEmpty = threadList.isEmpty(),
                 modifier = Modifier.weight(1f)
             ) {
+                CompositionLocalProvider(LocalFloatingHeaderInset provides if (hasCategories) 0.dp else LocalFloatingHeaderInset.current) {
                 ThreadList(
                     state = lazyListState,
                     items = threadList,
@@ -425,13 +441,14 @@ fun ForumThreadListPage(
                         )
                     }
                 ) { navigator.navigate(UserProfilePageDestination(it.id)) }
+                }
             }
         }
 
         PullRefreshLogoIndicator(
             refreshing = isRefreshing,
             state = pullRefreshState,
-            modifier = Modifier.align(Alignment.TopCenter),
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = LocalFloatingHeaderInset.current),
             backgroundColor = ExtendedTheme.colors.pullRefreshIndicator,
             contentColor = ExtendedTheme.colors.onPrimary,
         )
