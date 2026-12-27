@@ -1,5 +1,8 @@
 package com.huanchengfly.tieba.post.ui.page.user.likeforum
 
+import androidx.compose.foundation.layout.PaddingValues
+import com.huanchengfly.tieba.post.ui.glass.LocalFloatingHeaderInset
+import com.huanchengfly.tieba.post.utils.FollowedForumsCache
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -155,7 +158,10 @@ private fun UserLikeForumList(
     fluid: Boolean = false,
     lazyListState: LazyListState = rememberLazyListState(),
 ) {
-    MyLazyColumn(state = lazyListState) {
+    MyLazyColumn(
+        state = lazyListState,
+        contentPadding = PaddingValues(top = LocalFloatingHeaderInset.current),
+    ) {
         items(
             items = data,
             key = { it.id }
@@ -189,7 +195,8 @@ private fun UserLikeForumItem(
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Avatar(
-            data = item.avatar,
+            data = item.avatar?.takeIf { it.isNotBlank() }
+                ?: FollowedForumsCache.getFollowedForum(item.id.toLongOrNull())?.avatar,
             size = Sizes.Medium,
             contentDescription = null
         )

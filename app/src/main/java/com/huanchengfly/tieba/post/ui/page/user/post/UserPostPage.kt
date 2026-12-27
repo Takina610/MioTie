@@ -1,5 +1,8 @@
 package com.huanchengfly.tieba.post.ui.page.user.post
 
+import com.huanchengfly.tieba.post.ui.glass.LocalFloatingHeaderInset
+import androidx.compose.runtime.produceState
+import com.huanchengfly.tieba.post.ui.widgets.compose.ForumInfoChip
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -228,6 +231,7 @@ fun UserPostPage(
             ) {
                 UserPostList(
                     data = posts,
+                    forumAvatar = viewModel::forumAvatar,
                     fluid = fluid,
                     lazyListState = lazyListState,
                     onClickItem = { threadId, postId, isSubPost ->
@@ -296,6 +300,7 @@ fun UserPostPage(
 
 @Composable
 private fun UserPostList(
+    forumAvatar: suspend (Long) -> String?,
     data: ImmutableList<PostListItemData>,
     fluid: Boolean = false,
     lazyListState: LazyListState = rememberLazyListState(),
@@ -308,6 +313,7 @@ private fun UserPostList(
 ) {
     MyLazyColumn(
         state = lazyListState,
+        contentPadding = PaddingValues(top = LocalFloatingHeaderInset.current),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         items(
@@ -316,8 +322,13 @@ private fun UserPostList(
                 "${it.data.get { thread_id }}_${it.data.get { post_id }}"
             }
         ) { itemData ->
+            val forumId = itemData.data.get { forum_id }
+            val avatar by produceState<String?>(null, forumId) {
+                value = forumAvatar(forumId)
+            }
             Container(fluid = fluid) {
                 UserPostItem(
+                    forumAvatar = avatar,
                     post = itemData,
                     onClick = onClickItem,
                     onAgree = onAgreeItem,
@@ -332,7 +343,8 @@ private fun UserPostList(
 }
 
 @Composable
-fun UserPostItem(
+private fun UserPostItem(
+    forumAvatar: String?,
     post: PostListItemData,
     onAgree: (PostInfoList) -> Unit,
     modifier: Modifier = Modifier,
@@ -346,6 +358,7 @@ fun UserPostItem(
     if (post.isThread) {
         FeedCard(
             item = item,
+            forumAvatar = forumAvatar,
             onClick = { onClick(it.thread_id, null, false) },
             onAgree = onAgree,
             modifier = modifier,
@@ -401,6 +414,12 @@ fun UserPostItem(
                     }
                 }
 
+                val forumName = item.get { forum_name }
+                if (forumName.isNotBlank()) {
+                    Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                        ForumInfoChip({ forumAvatar }, { forumName }) { onClickForum(forumName) }
+                    }
+                }
                 Text(
                     text = item.get { title },
                     modifier = Modifier

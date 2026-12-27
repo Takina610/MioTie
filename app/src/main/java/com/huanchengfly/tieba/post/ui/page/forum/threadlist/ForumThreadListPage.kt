@@ -169,7 +169,8 @@ private fun TopThreadItem(
 
 @Composable
 private fun ThreadList(
-    header: @Composable () -> Unit,
+    categories: @Composable () -> Unit,
+    hasCategories: Boolean,
     loading: Boolean,
     state: LazyListState,
     items: ImmutableList<ThreadItemData>,
@@ -196,7 +197,7 @@ private fun ThreadList(
             bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         )
     ) {
-        item(key = "forum-header") { Column { header() } }
+        if (hasCategories) item(key = "forum-categories") { categories() }
         if (loading) {
             item(key = "forum-loading") {
                 CompositionLocalProvider(LocalFloatingHeaderInset provides 0.dp) { FeedSkeleton() }
@@ -274,7 +275,6 @@ fun ForumThreadListPage(
     isGood: Boolean = false,
     viewModel: ForumThreadListViewModel = if (isGood) pageViewModel<GoodThreadListViewModel>() else pageViewModel<LatestThreadListViewModel>(),
     lazyListState: LazyListState,
-    header: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
     val navigator = LocalNavigator.current
@@ -378,25 +378,22 @@ fun ForumThreadListPage(
         ) {
             ThreadList(
                 loading = isRefreshing && threadList.isEmpty(),
-                header = {
-                    header()
-                    val hasCategories = isGood && goodClassifies.isNotEmpty()
-                    if (hasCategories) {
-                        GoodClassifyTabs(
-                            goodClassifyHolders = goodClassifies,
-                            selectedItem = goodClassifyId,
-                            onSelected = {
-                                viewModel.send(
-                                    getRefreshIntent(
-                                        context,
-                                        forumName,
-                                        true,
-                                        goodClassifyId = it
-                                    )
+                hasCategories = isGood && goodClassifies.isNotEmpty(),
+                categories = {
+                    GoodClassifyTabs(
+                        goodClassifyHolders = goodClassifies,
+                        selectedItem = goodClassifyId,
+                        onSelected = {
+                            viewModel.send(
+                                getRefreshIntent(
+                                    context,
+                                    forumName,
+                                    true,
+                                    goodClassifyId = it
                                 )
-                            }
-                        )
-                    }
+                            )
+                        }
+                    )
                 },
                 state = lazyListState,
                 items = threadList,

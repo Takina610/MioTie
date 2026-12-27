@@ -1,5 +1,12 @@
 package com.huanchengfly.tieba.post.ui.page.user.post
 
+import androidx.lifecycle.viewModelScope
+import com.huanchengfly.tieba.post.utils.FollowedForumsCache
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import androidx.compose.runtime.Immutable
 import com.huanchengfly.tieba.post.App
 import com.huanchengfly.tieba.post.R
@@ -36,6 +43,25 @@ import javax.inject.Inject
 @HiltViewModel
 class UserPostViewModel @Inject constructor() :
     BaseViewModel<UserPostUiIntent, UserPostPartialChange, UserPostUiState, UiEvent>() {
+    // PostInfoList only carries the forum ID and name. Share lookups across visible rows.
+    private val avatars = mutableMapOf<Long, Deferred<String?>>()
+    private val avatarRequests = Semaphore(3)
+
+    suspend fun forumAvatar(id: Long): String? {
+        if (id <= 0) return null
+        FollowedForumsCache.getFollowedForum(id)?.avatar?.takeIf { it.isNotBlank() }?.let { return it }
+        return avatars.getOrPut(id) {
+            viewModelScope.async {
+                avatarRequests.withPermit {
+                    TiebaApi.getInstance().getForumDetailFlow(id)
+                        .map { it.data_?.forum_info?.avatar?.takeIf(String::isNotBlank) }
+                        .catch { emit(null) }
+                        .firstOrNull()
+                }
+            }
+        }.await()
+    }
+
     override fun createInitialState(): UserPostUiState = UserPostUiState()
 
     override fun createPartialChangeProducer(): PartialChangeProducer<UserPostUiIntent, UserPostPartialChange, UserPostUiState> =

@@ -1185,6 +1185,7 @@ fun FeedCard(
 @Composable
 fun FeedCard(
     item: ImmutableHolder<PostInfoList>,
+    forumAvatar: String?,
     onClick: (PostInfoList) -> Unit,
     onAgree: (PostInfoList) -> Unit,
     modifier: Modifier = Modifier,
@@ -1237,7 +1238,7 @@ fun FeedCard(
 
             ThreadForumInfo(
                 forumName = item.get { forum_name },
-                forumAvatar = null,
+                forumAvatar = forumAvatar,
                 onClick = { onClickForum(item.get { forum_name }) }
             )
         },

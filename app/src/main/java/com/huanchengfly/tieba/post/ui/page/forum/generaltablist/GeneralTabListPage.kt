@@ -73,7 +73,6 @@ fun GeneralTabListPage(
     forumName: String,
     navTabInfo: FrsTabInfo,
     lazyListState: LazyListState,
-    header: @Composable () -> Unit,
     viewModel: GeneralTabListViewModel = pageViewModel(),
 ) {
     val context = LocalContext.current
@@ -192,23 +191,21 @@ fun GeneralTabListPage(
         ) {
             ThreadList(
                 loading = isRefreshing && threadList.isEmpty(),
-                header = {
-                    header()
-                    if (navTabInfo.sub_tab_list.isNotEmpty()) {
-                        LazyRow(
-                            modifier = Modifier.padding(vertical = 8.dp, horizontal = 16.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            items(
-                                items = navTabInfo.sub_tab_list,
-                                key = { it.class_id }
-                            ) { menu ->
-                                Chip(
-                                    text = menu.class_name,
-                                    invertColor = false,
-                                    onClick = { }
-                                )
-                            }
+                hasCategories = navTabInfo.sub_tab_list.isNotEmpty(),
+                categories = {
+                    LazyRow(
+                        modifier = Modifier.padding(vertical = 8.dp, horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        items(
+                            items = navTabInfo.sub_tab_list,
+                            key = { it.class_id }
+                        ) { menu ->
+                            Chip(
+                                text = menu.class_name,
+                                invertColor = false,
+                                onClick = { }
+                            )
                         }
                     }
                 },
@@ -291,7 +288,8 @@ private fun TopThreadItem(
 
 @Composable
 private fun ThreadList(
-    header: @Composable () -> Unit,
+    categories: @Composable () -> Unit,
+    hasCategories: Boolean,
     loading: Boolean,
     state: LazyListState,
     items: ImmutableList<ThreadItemData>,
@@ -315,7 +313,7 @@ private fun ThreadList(
         ),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        item(key = "forum-header") { Column { header() } }
+        if (hasCategories) item(key = "forum-categories") { categories() }
         if (loading) {
             item(key = "forum-loading") {
                 CompositionLocalProvider(LocalFloatingHeaderInset provides 0.dp) { FeedSkeleton() }

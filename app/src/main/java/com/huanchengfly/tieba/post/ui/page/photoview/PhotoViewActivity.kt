@@ -1,8 +1,5 @@
 package com.huanchengfly.tieba.post.ui.page.photoview
 
-import androidx.compose.foundation.Image
-import androidx.compose.ui.graphics.painter.Painter
-import com.github.panpf.sketch.request.DisplayResult
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -23,6 +20,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.CircularProgressIndicator
 import androidx.compose.material.Icon
 import androidx.compose.material.IconButton
+import androidx.compose.material.Surface
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.EmojiEmotions
@@ -70,7 +68,6 @@ import kotlin.math.roundToInt
 @Composable
 private fun ViewPhoto(
     imageUri: String,
-    thumbnail: Painter?,
     modifier: Modifier = Modifier,
     onTap: (offset: Offset) -> Unit = {},
 ) {
@@ -89,9 +86,6 @@ private fun ViewPhoto(
             derivedStateOf {
                 state.loadState is LoadState.Started
             }
-        }
-        if (thumbnail != null && state.result !is DisplayResult.Success) {
-            Image(thumbnail, contentDescription = null, modifier = Modifier.fillMaxSize())
         }
         SketchZoomAsyncImage(
             imageUri = imageUri,
@@ -159,15 +153,11 @@ class PhotoViewActivity : BaseComposeActivityWithParcelable<PhotoViewData>() {
             }
         }
 
-        val sourceId = data.data?.picId ?: data.picItems.getOrNull(data.index)?.picId
-        PhotoTransition(loaded) { origin, close, setOriginalPage ->
+        Surface(color = Color.Black) {
             if (loaded) {
                 val pageCount by remember { derivedStateOf { items.size } }
 
                 val pagerState = rememberPagerState(initialPage = initialIndex) { pageCount }
-
-                val currentId = items.getOrNull(pagerState.currentPage)?.picId
-                LaunchedEffect(currentId) { setOriginalPage(currentId == sourceId) }
 
                 LaunchedEffect(initialIndex) {
                     if (pagerState.currentPage != initialIndex) pagerState.scrollToPage(initialIndex)
@@ -204,8 +194,9 @@ class PhotoViewActivity : BaseComposeActivityWithParcelable<PhotoViewData>() {
                         ViewPhoto(
                             imageUri = item.originUrl,
                             modifier = Modifier.fillMaxSize(),
-                            thumbnail = origin?.painter?.get()?.takeIf { item.picId == sourceId },
-                            onTap = { close() },
+                            onTap = {
+                                finish()
+                            },
                         )
                     }
                     Box(

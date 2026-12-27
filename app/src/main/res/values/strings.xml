@@ -628,6 +628,7 @@
     <string name="text_profile_ip_location">IP 属地：%s</string>
     <string name="text_profile_tb_age">吧龄 %s 年</string>
     <string name="text_profile_user_id">ID: %s</string>
+    <string name="title_user_profile">个人信息</string>
     <string name="title_profile_threads_tab">贴子 %s</string>
     <string name="title_profile_posts_tab">回复 %s</string>
     <string name="title_profile_concern_forums_tab">关注吧 %s</string>

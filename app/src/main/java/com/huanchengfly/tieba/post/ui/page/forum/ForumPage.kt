@@ -1,5 +1,7 @@
 package com.huanchengfly.tieba.post.ui.page.forum
 
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import com.huanchengfly.tieba.post.ui.glass.LocalFloatingHeaderInset
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -44,7 +46,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -422,13 +423,8 @@ fun ForumPage(
     val currentPage = pagerState.currentPage.coerceIn(lists.indices)
     val currentListState = lists[currentPage]
     val coroutineScope = rememberCoroutineScope()
-    val density = LocalDensity.current
-    val showTitle by remember(currentListState, density) {
-        derivedStateOf {
-            currentListState.firstVisibleItemIndex > 0 ||
-                currentListState.firstVisibleItemScrollOffset >= with(density) { 72.dp.roundToPx() }
-        }
-    }
+    val header = rememberSaveable(forumName, saver = ForumHeaderScroll.saver) { ForumHeaderScroll() }
+    val showTitle by remember(header) { derivedStateOf { header.collapsed } }
     val enablePullToRefresh = currentPage < 2 && !currentListState.canScrollBackward
 
     val unlikeDialogState = rememberDialogState()
@@ -469,6 +465,7 @@ fun ForumPage(
     }
 
     onGlobalEvent<GlobalEvent.AddThreadSuccess>() {
+        header.expand()
         coroutineScope.launch {
             if (currentPage >= 2) {
                 emitGlobalEvent(GeneralTabListUiEvent.BackToTop)
@@ -574,6 +571,7 @@ fun ForumPage(
                                 },
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .collapsibleForumHeader(header)
                                     .padding(16.dp)
                             )
                         }
@@ -633,6 +631,7 @@ fun ForumPage(
                                     onClick = {
                                         when (context.appPreferences.forumFabFunction) {
                                             "refresh" -> {
+                                                header.expand()
                                                 coroutineScope.launch {
                                                     if (currentPage >= 2) {
                                                         emitGlobalEvent(GeneralTabListUiEvent.BackToTop)
@@ -657,6 +656,7 @@ fun ForumPage(
                                             }
 
                                             "back_to_top" -> {
+                                                header.expand()
                                                 coroutineScope.launch {
                                                     if (currentPage >= 2) {
                                                         emitGlobalEvent(GeneralTabListUiEvent.BackToTop)
@@ -744,49 +744,54 @@ fun ForumPage(
                                 }
                             }
 
-                            PullToRefreshLayout(
-                                refreshing = isFakeLoading,
-                                enabled = enablePullToRefresh,
-                                onRefresh = {
-                                    coroutineScope.emitGlobalEvent(
-                                        ForumThreadListUiEvent.Refresh(
-                                            currentPage == 1,
-                                            getSortType(
-                                                context,
-                                                forumName
-                                            )
-                                        )
-                                    )
-                                    isFakeLoading = true
-                                }
+                            Column(
+                                Modifier.fillMaxSize().padding(top = LocalFloatingHeaderInset.current + 6.dp)
                             ) {
-                                if (forumInfo != null) {
-                                    LazyLoadHorizontalPager(
-                                        state = pagerState,
-                                        modifier = Modifier.fillMaxSize(),
-                                        key = { it },
-                                        verticalAlignment = Alignment.Top,
-                                        userScrollEnabled = true,
-                                    ) { pageIndex ->
-                                        when (pageIndex) {
-                                            0, 1 -> ForumThreadListPage(
-                                                forumId = forumInfo!!.get { id },
-                                                forumName = forumInfo!!.get { name },
-                                                isGood = pageIndex == 1,
-                                                lazyListState = lists[pageIndex],
-                                                header = forumHeader,
+                                forumHeader()
+                                CompositionLocalProvider(LocalFloatingHeaderInset provides 0.dp) {
+                                    PullToRefreshLayout(
+                                        refreshing = isFakeLoading,
+                                        enabled = enablePullToRefresh,
+                                        onRefresh = {
+                                            coroutineScope.emitGlobalEvent(
+                                                ForumThreadListUiEvent.Refresh(
+                                                    currentPage == 1,
+                                                    getSortType(
+                                                        context,
+                                                        forumName
+                                                    )
+                                                )
                                             )
-                                            else -> {
-                                                val tabIndex = pageIndex - 2
-                                                if (tabIndex < generalTabs.size) {
-                                                    GeneralTabListPage(
+                                            isFakeLoading = true
+                                        }
+                                    ) {
+                                        Box(Modifier.fillMaxSize().nestedScroll(header)) {
+                                            LazyLoadHorizontalPager(
+                                                state = pagerState,
+                                                modifier = Modifier.fillMaxSize(),
+                                                key = { it },
+                                                verticalAlignment = Alignment.Top,
+                                                userScrollEnabled = true,
+                                            ) { pageIndex ->
+                                                when (pageIndex) {
+                                                    0, 1 -> ForumThreadListPage(
                                                         forumId = forumInfo!!.get { id },
                                                         forumName = forumInfo!!.get { name },
-                                                        navTabInfo = generalTabs[tabIndex],
+                                                        isGood = pageIndex == 1,
                                                         lazyListState = lists[pageIndex],
-                                                        header = forumHeader,
-                                                        viewModel = pageViewModel(key = "general_tab_$tabIndex"),
                                                     )
+                                                    else -> {
+                                                        val tabIndex = pageIndex - 2
+                                                        if (tabIndex < generalTabs.size) {
+                                                            GeneralTabListPage(
+                                                                forumId = forumInfo!!.get { id },
+                                                                forumName = forumInfo!!.get { name },
+                                                                navTabInfo = generalTabs[tabIndex],
+                                                                lazyListState = lists[pageIndex],
+                                                                viewModel = pageViewModel(key = "general_tab_$tabIndex"),
+                                                            )
+                                                        }
+                                                    }
                                                 }
                                             }
                                         }
