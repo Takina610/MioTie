@@ -21,6 +21,7 @@ import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.Easing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -766,7 +767,9 @@ private object TiebaNavHostDefaults {
                 }
             },
             popExitTransition = {
-                if (usesMainCrossfade()) fadeOut() else slideOutHorizontally(SlideSpec) { it }
+                if (usesMainCrossfade()) {
+                    fadeOut(tween(250, easing = LinearEasing))
+                } else slideOutHorizontally(SlideSpec) { it }
             },
         ),
     )

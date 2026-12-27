@@ -356,7 +356,7 @@ fun HomePage(
                             item(key = "HistoryForums", span = { GridItemSpan(maxLineSpan) }) {
                                 HistoryForumSection(
                                     forums = historyForums,
-                                    followed = forums,
+                                    avatars = remember(forums) { forums.associate { it.forumName to it.avatar } },
                                     expanded = expandHistoryForum,
                                     onToggle = {
                                         viewModel.send(
@@ -436,15 +436,14 @@ private fun HomeLargeTitle(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun HistoryForumSection(
+internal fun HistoryForumSection(
     forums: List<History>,
-    followed: List<HomeUiState.Forum>,
+    avatars: Map<String, String>,
     expanded: Boolean,
     onToggle: () -> Unit,
     onForumClick: (History) -> Unit,
 ) {
     val colors = LocalGlassColors.current
-    val avatars = remember(followed) { followed.associate { it.forumName to it.avatar } }
     val rotate by animateFloatAsState(
         targetValue = if (expanded) 90f else 0f,
         label = "rotate"

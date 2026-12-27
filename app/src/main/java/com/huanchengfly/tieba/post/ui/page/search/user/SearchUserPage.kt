@@ -1,18 +1,12 @@
 package com.huanchengfly.tieba.post.ui.page.search.user
 
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.ExperimentalMaterialApi
-import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Text
 import androidx.compose.material.pullrefresh.pullRefresh
 import androidx.compose.material.pullrefresh.rememberPullRefreshState
@@ -33,16 +27,20 @@ import com.huanchengfly.tieba.post.arch.onGlobalEvent
 import com.huanchengfly.tieba.post.arch.pageViewModel
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
 import com.huanchengfly.tieba.post.ui.common.theme.compose.pullRefreshIndicator
+import com.huanchengfly.tieba.post.ui.glass.IosGroupedList
+import com.huanchengfly.tieba.post.ui.glass.IosListRow
+import com.huanchengfly.tieba.post.ui.glass.IosSearchContentBottomPadding
+import com.huanchengfly.tieba.post.ui.glass.IosTypography
+import com.huanchengfly.tieba.post.ui.glass.LocalGlassColors
 import com.huanchengfly.tieba.post.ui.page.LocalNavigator
 import com.huanchengfly.tieba.post.ui.page.destinations.UserProfilePageDestination
 import com.huanchengfly.tieba.post.ui.page.search.SearchUiEvent
 import com.huanchengfly.tieba.post.ui.widgets.compose.Avatar
-import com.huanchengfly.tieba.post.ui.widgets.compose.PullRefreshLogoIndicator
-import com.huanchengfly.tieba.post.ui.widgets.compose.Chip
 import com.huanchengfly.tieba.post.ui.widgets.compose.ErrorScreen
 import com.huanchengfly.tieba.post.ui.widgets.compose.LazyLoad
 import com.huanchengfly.tieba.post.ui.widgets.compose.LocalShouldLoad
 import com.huanchengfly.tieba.post.ui.widgets.compose.MyLazyColumn
+import com.huanchengfly.tieba.post.ui.widgets.compose.PullRefreshLogoIndicator
 import com.huanchengfly.tieba.post.ui.widgets.compose.Sizes
 import com.huanchengfly.tieba.post.ui.widgets.compose.states.StateScreen
 import com.huanchengfly.tieba.post.utils.StringUtil
@@ -55,7 +53,6 @@ fun SearchUserPage(
     keyword: String,
     viewModel: SearchUserViewModel = pageViewModel(),
 ) {
-    val navigator = LocalNavigator.current
     LazyLoad(loaded = viewModel.initialized) {
         viewModel.send(SearchUserUiIntent.Refresh(keyword))
         viewModel.initialized = true
@@ -128,59 +125,25 @@ fun SearchUserPage(
                 .fillMaxSize()
                 .pullRefresh(pullRefreshState)
         ) {
-            MyLazyColumn(modifier = Modifier.fillMaxSize()) {
-                if (showExactMatchResult) {
-                    stickyHeader(key = "ExactMatchHeader") {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .background(ExtendedTheme.colors.background)
-                                .padding(horizontal = 16.dp, vertical = 8.dp)
-                        ) {
-                            Chip(
-                                text = stringResource(id = R.string.title_exact_match),
-                                invertColor = true
-                            )
-                        }
-                    }
-                    exactMatch?.let {
-                        item(key = "ExactMatch") {
-                            SearchUserItem(
-                                item = it,
-                                onClick = {
-                                    val id = it.id?.toLongOrNull()
-                                    if (id != null) {
-                                        navigator.navigate(UserProfilePageDestination(id))
-                                    }
-                                }
-                            )
-                        }
+            MyLazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = 16.dp, top = 6.dp, end = 16.dp, bottom = IosSearchContentBottomPadding + 16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                exactMatch?.let { match ->
+                    item("exact") {
+                        Text(stringResource(R.string.title_exact_match), Modifier.padding(start = 4.dp, bottom = 8.dp),
+                            style = IosTypography.headline, color = LocalGlassColors.current.content)
+                        IosGroupedList { SearchUserItem(match, false) }
                     }
                 }
-                if (showFuzzyMatchResult) {
-                    stickyHeader(key = "FuzzyMatchHeader") {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .background(ExtendedTheme.colors.background)
-                                .padding(horizontal = 16.dp, vertical = 8.dp)
-                        ) {
-                            Chip(
-                                text = stringResource(id = R.string.title_fuzzy_match_user),
-                                invertColor = false
-                            )
+                if (fuzzyMatch.isNotEmpty()) {
+                    item("more") {
+                        Text(stringResource(R.string.title_fuzzy_match_user), Modifier.padding(start = 4.dp, top = 6.dp, bottom = 8.dp),
+                            style = IosTypography.headline, color = LocalGlassColors.current.content)
+                        IosGroupedList {
+                            fuzzyMatch.forEachIndexed { index, result -> SearchUserItem(result, index > 0) }
                         }
-                    }
-                    items(fuzzyMatch) {
-                        SearchUserItem(
-                            item = it,
-                            onClick = {
-                                val id = it.id?.toLongOrNull()
-                                if (id != null) {
-                                    navigator.navigate(UserProfilePageDestination(id))
-                                }
-                            }
-                        )
                     }
                 }
             }
@@ -196,44 +159,15 @@ fun SearchUserPage(
     }
 }
 
+@OptIn(ExperimentalMaterialApi::class)
 @Composable
-private fun SearchUserItem(
-    item: SearchUserBean.UserBean,
-    onClick: () -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Avatar(
-            data = StringUtil.getAvatarUrl(item.portrait),
-            size = Sizes.Medium,
-            contentDescription = item.name
-        )
-        Column(
-            modifier = Modifier
-                .weight(1f),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Text(
-                text = StringUtil.getUsernameAnnotatedString(
-                    LocalContext.current,
-                    item.name.orEmpty(),
-                    item.showNickname
-                ),
-                style = MaterialTheme.typography.subtitle1
-            )
-            if (!item.intro.isNullOrEmpty()) {
-                Text(
-                    text = item.intro,
-                    style = MaterialTheme.typography.body2,
-                    maxLines = 1
-                )
-            }
-        }
-    }
+private fun SearchUserItem(item: SearchUserBean.UserBean, separator: Boolean) {
+    val navigator = LocalNavigator.current
+    IosListRow(
+        title = StringUtil.getUsernameAnnotatedString(LocalContext.current, item.name.orEmpty(), item.showNickname).text,
+        subtitle = item.intro?.takeIf { it.isNotBlank() },
+        leading = { Avatar(StringUtil.getAvatarUrl(item.portrait), Sizes.Medium, null, modifier = Modifier.padding(vertical = 6.dp)) },
+        showTopSeparator = separator,
+        onClick = { item.id?.toLongOrNull()?.let { navigator.navigate(UserProfilePageDestination(it)) } },
+    )
 }

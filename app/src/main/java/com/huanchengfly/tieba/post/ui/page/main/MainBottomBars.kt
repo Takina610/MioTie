@@ -1,5 +1,8 @@
 package com.huanchengfly.tieba.post.ui.page.main
 
+import com.huanchengfly.tieba.post.ui.glass.LocalSearchButtonBounds
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -113,6 +116,7 @@ fun MainBottomBars(
     isTrackingScroll: State<Boolean>,
     themeColors: ExtendedColors = ExtendedTheme.colors,
 ) {
+    val searchButton = LocalSearchButtonBounds.current
     val compactProgress = animateFloatAsState(
         targetValue = if (compact) 1f else 0f,
         animationSpec = navigationSpring(0.3f),
@@ -144,6 +148,11 @@ fun MainBottomBars(
         MioGlassHost {
             val barModifier = Modifier
                 .fillMaxWidth()
+                .graphicsLayer {
+                    // Crossfade the dock only as the returning lens reaches its button.
+                    val remaining = searchButton.returning?.width?.floatValue ?: 0f
+                    alpha = (1f - remaining * 6f).coerceIn(0f, 1f)
+                }
                 .windowInsetsPadding(
                     WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)
                         .union(WindowInsets(bottom = MainBottomBarMargin))
@@ -169,6 +178,9 @@ fun MainBottomBars(
                         GlasmioTabItem(SearchTabKey, searchLabel, TabSymbol.Search)
                     },
                     detachTrailingItem = !mergeSearch,
+                    onItemBoundsChanged = { key, bounds ->
+                        if (key == SearchTabKey && !bounds.isEmpty) searchButton.rect = bounds
+                    },
                     selectedKey = currentPosition,
                     onSelected = selectTab.value,
                     onReselect = selectTab.value,
@@ -200,7 +212,7 @@ fun MainBottomBars(
                     ),
                 )
                 Box(
-                    modifier = Modifier.size(SearchHostSize),
+                    modifier = Modifier.size(SearchHostSize).onGloballyPositioned { searchButton.rect = it.boundsInWindow() },
                     contentAlignment = Alignment.CenterEnd,
                 ) {
                     GlassSearchButton(

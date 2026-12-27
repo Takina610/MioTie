@@ -1,5 +1,7 @@
 package com.huanchengfly.tieba.post.ui.widgets.compose
 
+import com.huanchengfly.tieba.post.ui.glass.IosSearchContentBottomPadding
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
@@ -163,13 +165,16 @@ fun SearchThreadList(
     searchKeyword: String? = null,
     header: LazyListScope.() -> Unit = {},
 ) {
+    val ios = LocalIosFeed.current
     MyLazyColumn(
         state = lazyListState,
-        modifier = modifier
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(if (ios) 12.dp else 0.dp),
+        contentPadding = PaddingValues(bottom = if (ios) IosSearchContentBottomPadding + 16.dp else 0.dp),
     ) {
         header()
         itemsIndexed(data) { index, item ->
-            if (index > 0) {
+            if (!ios && index > 0) {
                 VerticalDivider(modifier = Modifier.padding(horizontal = 16.dp))
             }
             SearchThreadItem(

@@ -16,6 +16,12 @@
   <a href="https://github.com/Takina610/MioTie/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-red?logo=gnu&logoColor=white" alt="License" /></a>
 </p>
 
+<p align="center">
+  <a href="https://github.com/Takina610/MioTie/releases/latest">下载最新版</a> ·
+  <a href="#界面预览">界面预览</a> ·
+  <a href="#构建">本地构建</a>
+</p>
+
 > [!WARNING]
 > 本项目仅供学习交流，不用于商业用途；它不是百度或贴吧的官方客户端，相关商标与内容权利归其权利人所有。
 
@@ -28,6 +34,14 @@ MioTie fork 自 [makise2060/FluxTie](https://github.com/makise2060/FluxTie)，�
 - 应用 ID 为 <code>com.takina.miotie</code>，可与官方贴吧、原版 TiebaLite 及 FluxTie 共存。
 - 包名不同，因此不会接管原版或上游数据；从原版迁移需重新登录并按需调整设置。
 
+## 界面预览
+
+| 搜吧结果 | 外观设置 | 液态玻璃 |
+| :---: | :---: | :---: |
+| <img src="docs/images/preview_search.png" width="240" alt="搜索 minecraft，查看推荐吧和相关吧" /> | <img src="docs/images/preview_appearance.png" width="240" alt="选择深色模式、强调色和配色风格" /> | <img src="docs/images/preview_glass.png" width="240" alt="在照片上预览液态玻璃搜索栏并调节透明度" /> |
+
+以上为 Android 13 真机截图，使用深色模式下的纯黑样式。
+
 ## 核心特性
 
 - **双阶段流体启动**：系统启动屏与 Compose 启动覆盖层衔接，双水滴、贴字与星石构成完整启动动效。
@@ -38,6 +52,7 @@ MioTie fork 自 [makise2060/FluxTie](https://github.com/makise2060/FluxTie)，�
 - **预测性返回**：在「设置 → 使用习惯」中开启。Android 13 可从屏幕两侧稍靠内的位置滑动预览上一页，部分系统会接管最外侧的返回手势。
 - **真悬浮底栏**：毛玻璃 Dock 悬浮于内容之上，支持按住拖拽、跟手预览、就近切换与触感反馈；低版本系统自动降级。
 - **首页与吧内筛选**：「经过贴吧」横向滑动时，边缘内容逐渐淡出。吧内分类可在固定胶囊中左右滑动，切换分类时只更新下方帖子列表。
+- **搜索** 点按底栏放大镜展开搜索框，可查看搜索历史、经过贴吧和话题榜。输入关键词后可在「搜吧」「搜贴」「搜人」之间切换，搜贴支持按时间或相关度排序。
 - **动态页** 在「关注」「推荐」「热榜」之间滑动切换。上滑时标签栏与头像合为一行，点推荐帖右上角的三点可直接选择反馈原因。
 - **个人信息页** 可查看资料和关注、粉丝、获赞统计。向上滚动时，昵称会出现在悬浮顶栏中央。点按或左右滑动可切换帖子、回复和关注吧。
 - **帖子详情** 左侧「评论一番」打开回帖入口，右侧胶囊依次显示点赞、评论和收藏。点评论图标跳到回复区，阅读时底栏保持展开。分享、跳页和沉浸阅读等操作位于右上角菜单。

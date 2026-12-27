@@ -1,24 +1,13 @@
 package com.huanchengfly.tieba.post.ui.page.search.forum
 
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.ExperimentalMaterialApi
-import androidx.compose.material.Icon
-import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Text
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MarkUnreadChatAlt
-import androidx.compose.material.icons.filled.PersonOutline
 import androidx.compose.material.pullrefresh.pullRefresh
 import androidx.compose.material.pullrefresh.rememberPullRefreshState
 import androidx.compose.runtime.Composable
@@ -28,7 +17,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.huanchengfly.tieba.post.R
@@ -38,19 +26,23 @@ import com.huanchengfly.tieba.post.arch.onGlobalEvent
 import com.huanchengfly.tieba.post.arch.pageViewModel
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
 import com.huanchengfly.tieba.post.ui.common.theme.compose.pullRefreshIndicator
+import com.huanchengfly.tieba.post.ui.glass.IosGroupedList
+import com.huanchengfly.tieba.post.ui.glass.IosListRow
+import com.huanchengfly.tieba.post.ui.glass.IosSearchContentBottomPadding
+import com.huanchengfly.tieba.post.ui.glass.IosTypography
+import com.huanchengfly.tieba.post.ui.glass.LocalGlassColors
 import com.huanchengfly.tieba.post.ui.page.LocalNavigator
 import com.huanchengfly.tieba.post.ui.page.destinations.ForumPageDestination
 import com.huanchengfly.tieba.post.ui.page.search.SearchUiEvent
 import com.huanchengfly.tieba.post.ui.widgets.compose.Avatar
-import com.huanchengfly.tieba.post.ui.widgets.compose.PullRefreshLogoIndicator
-import com.huanchengfly.tieba.post.ui.widgets.compose.Chip
 import com.huanchengfly.tieba.post.ui.widgets.compose.ErrorScreen
 import com.huanchengfly.tieba.post.ui.widgets.compose.LazyLoad
 import com.huanchengfly.tieba.post.ui.widgets.compose.LocalShouldLoad
 import com.huanchengfly.tieba.post.ui.widgets.compose.MyLazyColumn
+import com.huanchengfly.tieba.post.ui.widgets.compose.PullRefreshLogoIndicator
 import com.huanchengfly.tieba.post.ui.widgets.compose.Sizes
-import com.huanchengfly.tieba.post.ui.widgets.compose.debounceClickable
 import com.huanchengfly.tieba.post.ui.widgets.compose.states.StateScreen
+import com.kyant.capsule.ContinuousRoundedRectangle
 import kotlinx.collections.immutable.persistentListOf
 
 @OptIn(ExperimentalMaterialApi::class, ExperimentalFoundationApi::class)
@@ -59,7 +51,6 @@ fun SearchForumPage(
     keyword: String,
     viewModel: SearchForumViewModel = pageViewModel(),
 ) {
-    val navigator = LocalNavigator.current
     LazyLoad(loaded = viewModel.initialized) {
         viewModel.send(SearchForumUiIntent.Refresh(keyword))
         viewModel.initialized = true
@@ -133,51 +124,25 @@ fun SearchForumPage(
                 .fillMaxSize()
                 .pullRefresh(pullRefreshState)
         ) {
-            MyLazyColumn(modifier = Modifier.fillMaxSize()) {
-                if (showExactMatchResult) {
-                    stickyHeader(key = "ExactMatchHeader") {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .background(ExtendedTheme.colors.background)
-                                .padding(horizontal = 16.dp, vertical = 8.dp)
-                        ) {
-                            Chip(
-                                text = stringResource(id = R.string.title_exact_match),
-                                invertColor = true
-                            )
-                        }
-                    }
-                    item(key = "ExactMatch") {
-                        SearchForumItem(
-                            item = exactMatchForum!!,
-                            onClick = {
-                                navigator.navigate(ForumPageDestination(exactMatchForum!!.forumName.orEmpty()))
-                            }
-                        )
+            MyLazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = 16.dp, top = 6.dp, end = 16.dp, bottom = IosSearchContentBottomPadding + 16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                exactMatchForum?.let { match ->
+                    item("exact") {
+                        Text(stringResource(R.string.title_exact_match), Modifier.padding(start = 4.dp, bottom = 8.dp),
+                            style = IosTypography.headline, color = LocalGlassColors.current.content)
+                        IosGroupedList { SearchForumItem(match, false) }
                     }
                 }
-                if (showFuzzyMatchResult) {
-                    stickyHeader(key = "FuzzyMatchHeader") {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .background(ExtendedTheme.colors.background)
-                                .padding(horizontal = 16.dp, vertical = 8.dp)
-                        ) {
-                            Chip(
-                                text = stringResource(id = R.string.title_fuzzy_match),
-                                invertColor = false
-                            )
+                if (fuzzyMatchForumList.isNotEmpty()) {
+                    item("more") {
+                        Text(stringResource(R.string.title_fuzzy_match), Modifier.padding(start = 4.dp, top = 6.dp, bottom = 8.dp),
+                            style = IosTypography.headline, color = LocalGlassColors.current.content)
+                        IosGroupedList {
+                            fuzzyMatchForumList.forEachIndexed { index, result -> SearchForumItem(result, index > 0) }
                         }
-                    }
-                    items(fuzzyMatchForumList) {
-                        SearchForumItem(
-                            item = it,
-                            onClick = {
-                                navigator.navigate(ForumPageDestination(it.forumName.orEmpty()))
-                            }
-                        )
                     }
                 }
             }
@@ -195,80 +160,17 @@ fun SearchForumPage(
 }
 
 @Composable
-private fun SearchForumItem(
-    item: SearchForumBean.ForumInfoBean,
-    iconColor: Color = ExtendedTheme.colors.primary,
-    onClick: () -> Unit,
-) {
-    val postNumSting = stringResource(id = R.string.forum_concern_num, item.postNum)
-    val concernNumString = stringResource(id = R.string.forum_concern_num, item.concernNum)
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .debounceClickable(onClick = onClick)
-            .padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Avatar(
-            data = item.avatar,
-            size = Sizes.Medium,
-            contentDescription = item.forumNameShow
-        )
-        Column(
-            modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-            verticalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text(
-                text = stringResource(id = R.string.title_forum, item.forumNameShow.orEmpty()),
-                style = MaterialTheme.typography.subtitle1,
-                maxLines = 1,
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-            )
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-                horizontalArrangement = Arrangement.Start,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Chip(
-                    text = item.concernNum,
-                    //invertColor = true,
-                    modifier = Modifier
-                        .padding(end = 4.dp),
-                    prefixIcon = {
-                        Icon(
-                            imageVector = Icons.Default.PersonOutline,
-                            contentDescription = concernNumString
-                        )
-                    },
-                    shape = MaterialTheme.shapes.small
-                )
-                Chip(
-                    text = item.postNum,
-                    //invertColor = true,
-                    modifier = Modifier
-                        .padding(start = 4.dp),
-                    prefixIcon = {
-                        Icon(
-                            imageVector = Icons.Default.MarkUnreadChatAlt,
-                            postNumSting
-                        )
-                    },
-                    shape = MaterialTheme.shapes.small
-                )
-            }
-            if (!item.intro.isNullOrEmpty()) {
-                Text(
-                    text = item.slogan.orEmpty(),
-                    style = MaterialTheme.typography.body2,
-                    maxLines = 1
-                )
-            }
-        }
-    }
+private fun SearchForumItem(item: SearchForumBean.ForumInfoBean, separator: Boolean) {
+    val navigator = LocalNavigator.current
+    val stats = listOf(
+        stringResource(R.string.forum_concern_num, item.concernNum),
+        stringResource(R.string.forum_post_num, item.postNum),
+    ).joinToString("  ·  ")
+    IosListRow(
+        title = stringResource(R.string.title_forum, item.forumNameShow.orEmpty().ifBlank { item.forumName.orEmpty() }),
+        subtitle = listOfNotNull(stats, item.slogan?.takeIf { it.isNotBlank() }).joinToString("\n"),
+        leading = { Avatar(item.avatar, Sizes.Medium, null, shape = ContinuousRoundedRectangle(12.dp)) },
+        showTopSeparator = separator,
+        onClick = { navigator.navigate(ForumPageDestination(item.forumName.orEmpty())) },
+    )
 }

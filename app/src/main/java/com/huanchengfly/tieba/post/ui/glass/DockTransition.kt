@@ -1,5 +1,7 @@
 package com.huanchengfly.tieba.post.ui.glass
 
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.layout.Box
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
@@ -19,7 +21,16 @@ private val LocalDockTransition = staticCompositionLocalOf<SharedTransitionScope
 @Composable
 internal fun DockTransitionHost(content: @Composable () -> Unit) {
     SharedTransitionLayout {
-        CompositionLocalProvider(LocalDockTransition provides this, content = content)
+        val searchButton = remember { SearchButtonBounds() }
+        CompositionLocalProvider(
+            LocalDockTransition provides this,
+            LocalSearchButtonBounds provides searchButton,
+        ) {
+            Box {
+                content()
+                SearchReturnLayer(searchButton)
+            }
+        }
     }
 }
 

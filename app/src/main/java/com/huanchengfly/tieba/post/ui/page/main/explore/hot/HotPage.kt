@@ -223,7 +223,7 @@ private fun rankColor(index: Int): Color = when (index) {
 }
 
 @Composable
-private fun TopicRank(topics: List<ImmutableHolder<RecommendTopicList>>) {
+internal fun TopicRank(topics: List<ImmutableHolder<RecommendTopicList>>) {
     val navigator = LocalNavigator.current
     val colors = LocalGlassColors.current
     Column {

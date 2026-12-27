@@ -1,8 +1,8 @@
 package com.huanchengfly.tieba.post.ui.page.search
 
+import androidx.lifecycle.viewModelScope
 import com.huanchengfly.tieba.post.App
 import com.huanchengfly.tieba.post.R
-import com.huanchengfly.tieba.post.utils.DatabaseUtil
 import com.huanchengfly.tieba.post.api.TiebaApi
 import com.huanchengfly.tieba.post.api.models.protos.searchSug.SearchSugResponse
 import com.huanchengfly.tieba.post.api.retrofit.exception.getErrorCode
@@ -15,24 +15,35 @@ import com.huanchengfly.tieba.post.arch.UiEvent
 import com.huanchengfly.tieba.post.arch.UiIntent
 import com.huanchengfly.tieba.post.arch.UiState
 import com.huanchengfly.tieba.post.models.database.SearchHistory
+import com.huanchengfly.tieba.post.utils.DatabaseUtil
+import com.huanchengfly.tieba.post.utils.HistoryUtil
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapConcat
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.stateIn
 
 class SearchViewModel :
     BaseViewModel<SearchUiIntent, SearchPartialChange, SearchUiState, SearchUiEvent>() {
+    val recentForums = HistoryUtil.getFlow(HistoryUtil.TYPE_FORUM, 0)
+    val topics = flow {
+        emit(TiebaApi.getInstance().hotThreadListFlow("all").first().data_?.topicList.orEmpty())
+    }.catch { emit(emptyList()) }.stateIn(viewModelScope, SharingStarted.Lazily, null)
+
     override fun createInitialState() = SearchUiState()
 
     override fun createPartialChangeProducer(): PartialChangeProducer<SearchUiIntent, SearchPartialChange, SearchUiState> =
@@ -71,7 +82,7 @@ class SearchViewModel :
                 intentFlow.filterIsInstance<SearchUiIntent.SubmitKeyword>()
                     .flatMapConcat { it.producePartialChange() },
                 intentFlow.filterIsInstance<SearchUiIntent.KeywordInputChanged>()
-                    .flatMapConcat { it.producePartialChange() },
+                    .flatMapLatest { it.producePartialChange() },
             )
 
         private fun produceInitPartialChange() = flow<SearchPartialChange.Init> {
@@ -107,7 +118,7 @@ class SearchViewModel :
                         DatabaseUtil.saveSearchHistory(it)
                     }
                 }
-                .map { SearchPartialChange.SubmitKeyword(it) }
+                .map { SearchPartialChange.SubmitKeyword(it, DatabaseUtil.getAllSearchHistories()) }
 
         private fun SearchUiIntent.KeywordInputChanged.producePartialChange() =
             if (keyword.isNotBlank()) {
@@ -180,7 +191,7 @@ sealed interface SearchPartialChange : PartialChange<SearchUiState> {
         ) : DeleteSearchHistory()
     }
 
-    data class SubmitKeyword(val keyword: String) : SearchPartialChange {
+    data class SubmitKeyword(val keyword: String, val history: List<SearchHistory>) : SearchPartialChange {
         override fun reduce(oldState: SearchUiState): SearchUiState {
             if (keyword.isEmpty()) {
                 return oldState.copy(
@@ -188,13 +199,10 @@ sealed interface SearchPartialChange : PartialChange<SearchUiState> {
                     suggestions = persistentListOf()
                 )
             }
-            val newSearchHistories = (oldState.searchHistories
-                .filterNot { it.content == keyword } + SearchHistory(content = keyword))
-                .sortedByDescending { it.timestamp }
             return oldState.copy(
                 keyword = keyword,
                 isKeywordEmpty = false,
-                searchHistories = newSearchHistories.toImmutableList()
+                searchHistories = history.toImmutableList()
             )
         }
     }
