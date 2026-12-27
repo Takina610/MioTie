@@ -104,13 +104,24 @@ fun ThreadInfo.updateAgreeStatus(
     )
 }
 
+val ThreadInfo.collectionCount: Int
+    get() = if (collectNum > 0) collectNum else storecount.coerceAtLeast(0)
+
 fun ThreadInfo.updateCollectStatus(
     newStatus: Int,
     markPostId: Long
 ) = if (collectStatus != newStatus) {
-    this.copy(
+    val delta = when {
+        collectStatus == 0 -> 1
+        newStatus == 0 -> -1
+        else -> 0
+    }
+    val count = (collectionCount + delta).coerceAtLeast(0)
+    copy(
         collectStatus = newStatus,
-        collectMarkPid = markPostId.toString()
+        collectMarkPid = markPostId.toString(),
+        collectNum = count,
+        storecount = count,
     )
 } else {
     this

@@ -97,12 +97,14 @@ fun <T> IosSegmentedControl(
     backdrop: Backdrop = LocalGlassBackdrop.current,
     height: Dp = 32.dp,
     enabled: Boolean = true,
+    allowReselect: Boolean = false,
 ) {
     if (supportsGlasmio) {
         GlasmioSegmentedControl(
             items = items,
             selected = selected,
             onSelected = onSelected,
+            onReselect = if (allowReselect) onSelected else null,
             modifier = modifier,
             height = height,
             enabled = enabled,

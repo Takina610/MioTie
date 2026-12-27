@@ -2,14 +2,15 @@ package com.huanchengfly.tieba.post.ui.widgets.compose
 
 import android.content.pm.ActivityInfo
 import android.util.Log
+import android.content.Intent
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.EaseOutCubic
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -17,12 +18,14 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,8 +41,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -60,29 +61,30 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
@@ -93,9 +95,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastForEach
 import androidx.compose.ui.util.fastForEachIndexed
 import com.eygraber.compose.placeholder.PlaceholderHighlight
-import com.eygraber.compose.placeholder.material.shimmer
 import com.eygraber.compose.placeholder.material.placeholder
-import com.stoyanvuchev.systemuibarstweaker.rememberSystemUIBarsTweaker
+import com.eygraber.compose.placeholder.material.shimmer
 import com.huanchengfly.tieba.post.App
 import com.huanchengfly.tieba.post.R
 import com.huanchengfly.tieba.post.api.models.ThreadBean
@@ -115,6 +116,10 @@ import com.huanchengfly.tieba.post.findActivity
 import com.huanchengfly.tieba.post.goToActivity
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
 import com.huanchengfly.tieba.post.ui.common.windowsizeclass.WindowWidthSizeClass
+import androidx.compose.ui.semantics.Role
+import com.huanchengfly.tieba.post.ui.glass.IosTypography
+import com.huanchengfly.tieba.post.ui.glass.LocalGlassColors
+import com.huanchengfly.tieba.post.ui.glass.SfIcon
 import com.huanchengfly.tieba.post.ui.page.photoview.PhotoViewActivity
 import com.huanchengfly.tieba.post.ui.utils.getPhotoViewData
 import com.huanchengfly.tieba.post.ui.widgets.compose.video.DefaultVideoPlayerController
@@ -127,13 +132,16 @@ import com.huanchengfly.tieba.post.utils.ImageUtil
 import com.huanchengfly.tieba.post.utils.StringUtil
 import com.huanchengfly.tieba.post.utils.StringUtil.getShortNumString
 import com.huanchengfly.tieba.post.utils.appPreferences
-import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.persistentListOf
+import com.kyant.capsule.ContinuousRoundedRectangle
+import com.kyant.shapes.Capsule
+import com.stoyanvuchev.systemuibarstweaker.rememberSystemUIBarsTweaker
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 
 private val ImmutableHolder<Media>.url: String
     get() = ImageUtil.getUrl(
@@ -144,6 +152,9 @@ private val ImmutableHolder<Media>.url: String
         get { dynamicPic },
         get { srcPic }
     )
+
+// Feed cards are also used on forum and profile pages, which keep their own theme.
+internal val LocalIosFeed = staticCompositionLocalOf { false }
 
 @Composable
 private fun UserHeader(
@@ -253,19 +264,21 @@ fun Card(
     val paddingModifier = if (action != null) Modifier.padding(top = 16.dp)
     else Modifier.padding(vertical = 16.dp)
 
-    Column(
-        modifier = cardModifier
+    val surface = if (LocalIosFeed.current) {
+        Modifier.padding(horizontal = 16.dp)
+            .clip(ContinuousRoundedRectangle(24.dp))
+            .background(LocalGlassColors.current.elevatedBackground)
+            .then(cardModifier)
             .then(modifier)
-            // 卡片统一左右边距:上下由列表 spacedBy、左右由此处统一提供
+    } else {
+        cardModifier.then(modifier)
             .padding(horizontal = 8.dp)
             .clip(RoundedCornerShape(20.dp))
             .background(ExtendedTheme.colors.card)
-            // hairline 描边:与背景拉开卡片边界(M3 tonal 语言,无阴影)
-            .border(
-                width = 0.5.dp,
-                color = ExtendedTheme.colors.divider.copy(alpha = 0.6f),
-                shape = RoundedCornerShape(20.dp)
-            )
+            .border(0.5.dp, ExtendedTheme.colors.divider.copy(alpha = 0.6f), RoundedCornerShape(20.dp))
+    }
+    Column(
+        modifier = surface
             .then(paddingModifier)
             .padding(contentPadding)
     ) {
@@ -319,6 +332,7 @@ fun ThreadContent(
     maxLines: Int = 5,
     highlightKeywords: ImmutableList<String> = persistentListOf(),
 ) {
+    val ios = LocalIosFeed.current
     val content = buildAnnotatedString {
         if (showTitle) {
             withStyle(style = SpanStyle(fontWeight = FontWeight.Bold)) {
@@ -350,11 +364,12 @@ fun ThreadContent(
         modifier = Modifier
             .fillMaxWidth()
             .then(modifier),
-        fontSize = 15.sp,
+        color = if (ios) LocalGlassColors.current.content else Color.Unspecified,
+        fontSize = if (ios) 16.sp else 15.sp,
         lineSpacing = 0.8.sp,
         overflow = TextOverflow.Ellipsis,
         maxLines = maxLines,
-        style = MaterialTheme.typography.body1,
+        style = if (ios) IosTypography.body else MaterialTheme.typography.body1,
         highlightKeywords = highlightKeywords
     )
 }
@@ -412,15 +427,16 @@ fun ForumInfoChip(
     nameProvider: () -> String,
     onClick: () -> Unit,
 ) {
+    val ios = LocalIosFeed.current
     val imageUri = imageUriProvider()
     val name = nameProvider()
     Row(
         modifier = Modifier
             .height(IntrinsicSize.Min)
-            .clip(RoundedCornerShape(4.dp))
-            .background(color = ExtendedTheme.colors.chip)
+            .clip(if (ios) Capsule() else RoundedCornerShape(4.dp))
+            .background(if (ios) LocalGlassColors.current.accent.copy(alpha = 0.1f) else ExtendedTheme.colors.chip)
             .debounceClickable(onClick = onClick)
-            .padding(4.dp),
+            .padding(start = 4.dp, top = 4.dp, end = if (ios) 10.dp else 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -431,13 +447,13 @@ fun ForumInfoChip(
                 modifier = Modifier
                     .fillMaxHeight()
                     .aspectRatio(1f),
-                shape = RoundedCornerShape(4.dp)
+                shape = if (ios) Capsule() else RoundedCornerShape(4.dp)
             )
         }
         Text(
             text = stringResource(id = R.string.title_forum_name, name),
             style = MaterialTheme.typography.body2,
-            color = ExtendedTheme.colors.onChip,
+            color = if (ios) LocalGlassColors.current.accent else ExtendedTheme.colors.onChip,
             fontSize = 12.sp,
         )
     }
@@ -543,7 +559,7 @@ private fun ThreadMedia(
                             modifier = Modifier
                                 .fillMaxWidth(singleMediaFraction)
                                 .aspectRatio(aspectRatio)
-                                .clip(RoundedCornerShape(8.dp))
+                                .clip(if (LocalIosFeed.current) ContinuousRoundedRectangle(14.dp) else RoundedCornerShape(8.dp))
                         )
                     }
                 }
@@ -595,7 +611,7 @@ private fun ThreadMedia(
                             modifier = Modifier
                                 .fillMaxWidth(mediaWidthFraction)
                                 .aspectRatio(mediaAspectRatio)
-                                .clip(RoundedCornerShape(8.dp)),
+                                .clip(if (LocalIosFeed.current) ContinuousRoundedRectangle(14.dp) else RoundedCornerShape(8.dp)),
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             showMedias.fastForEachIndexed { index, media ->
@@ -719,10 +735,14 @@ fun ThreadReplyBtn(
 ) {
     ActionBtn(
         icon = {
-            Icon(
-                imageVector = ImageVector.vectorResource(id = R.drawable.ic_comment_new),
-                contentDescription = stringResource(id = R.string.desc_comment),
-            )
+            if (LocalIosFeed.current) {
+                SfIcon("bubble.left", stringResource(R.string.desc_comment), tint = LocalContentColor.current, size = 16.dp)
+            } else {
+                Icon(
+                    imageVector = ImageVector.vectorResource(id = R.drawable.ic_comment_new),
+                    contentDescription = stringResource(id = R.string.desc_comment),
+                )
+            }
         },
         text = {
             Text(
@@ -795,7 +815,14 @@ fun AgreeHeart(
             animationSpec = tween(durationMillis = 150),
             label = "agreeIcon"
         ) { agreed ->
-            Icon(
+            if (LocalIosFeed.current) {
+                SfIcon(
+                    if (agreed) "heart.fill" else "heart",
+                    stringResource(R.string.desc_like),
+                    tint = tint,
+                    size = iconSize,
+                )
+            } else Icon(
                 imageVector = if (agreed) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                 contentDescription = stringResource(id = R.string.desc_like),
                 tint = tint,
@@ -848,8 +875,10 @@ fun ThreadAgreeBtn(
     modifier: Modifier = Modifier,
 ) {
     val hapticFeedback = LocalHapticFeedback.current
-    val contentColor =
-        if (hasAgree) ExtendedTheme.colors.primary else ExtendedTheme.colors.textSecondary
+    val ios = LocalIosFeed.current
+    val contentColor = if (ios) {
+        if (hasAgree) LocalGlassColors.current.accent else LocalGlassColors.current.secondaryContent
+    } else if (hasAgree) ExtendedTheme.colors.primary else ExtendedTheme.colors.textSecondary
     val animatedColor by animateColorAsState(
         targetValue = contentColor,
         animationSpec = spring(dampingRatio = 1f, stiffness = 1600f),
@@ -861,6 +890,20 @@ fun ThreadAgreeBtn(
         stringResource(id = R.string.title_agree)
     else agreeNum.toLongOrNull()?.getShortNumString() ?: agreeNum
 
+    val toggle = {
+        hapticFeedback.performHapticFeedback(
+            if (hasAgree) HapticFeedbackType.TextHandleMove else HapticFeedbackType.LongPress
+        )
+        onClick()
+    }
+    if (ios) {
+        FeedAction(modifier, toggle) {
+            AgreeHeart(hasAgree = hasAgree, tint = animatedColor, iconSize = 16.dp)
+            Spacer(Modifier.width(5.dp))
+            RollingCount(text = numText, color = animatedColor, style = IosTypography.caption)
+        }
+        return
+    }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
@@ -868,14 +911,7 @@ fun ThreadAgreeBtn(
             .debounceClickable(
                 interactionSource = interactionSource,
                 indication = LocalIndication.current,
-                onClick = {
-                    if (!hasAgree) {
-                        hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                    } else {
-                        hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    }
-                    onClick()
-                }
+                onClick = toggle,
             )
             .padding(vertical = 16.dp, horizontal = 4.dp)
     ) {
@@ -963,6 +999,49 @@ private fun AgreeBurst(
 }
 
 @Composable
+private fun ThreadActionRow(threadId: Long, content: @Composable RowScope.(() -> Unit) -> Unit) {
+    val context = LocalContext.current
+    val share = {
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, "https://tieba.baidu.com/p/$threadId")
+        }
+        context.startActivity(Intent.createChooser(intent, null))
+    }
+    if (!LocalIosFeed.current) {
+        Row(Modifier.fillMaxWidth()) { content(share) }
+        return
+    }
+    Row(
+        Modifier.fillMaxWidth().padding(top = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) { content(share) }
+}
+
+@Composable
+private fun FeedAction(
+    modifier: Modifier,
+    onClick: () -> Unit,
+    content: @Composable RowScope.() -> Unit,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed) 0.92f else 1f, spring(), label = "feedActionPress")
+    Row(
+        modifier = modifier.height(40.dp)
+            .debounceClickable(onClick = onClick, interactionSource = interaction, indication = null, role = Role.Button)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+                alpha = if (pressed) 0.6f else 1f
+            },
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+        content = content,
+    )
+}
+
+@Composable
 fun ThreadShareBtn(
     shareNum: String,
     onClick: () -> Unit,
@@ -970,10 +1049,14 @@ fun ThreadShareBtn(
 ) {
     ActionBtn(
         icon = {
-            Icon(
-                imageVector = Icons.Rounded.SwapCalls,
-                contentDescription = stringResource(id = R.string.desc_share),
-            )
+            if (LocalIosFeed.current) {
+                SfIcon("square.and.arrow.up", stringResource(R.string.desc_share), tint = LocalContentColor.current, size = 16.dp)
+            } else {
+                Icon(
+                    imageVector = Icons.Rounded.SwapCalls,
+                    contentDescription = stringResource(id = R.string.desc_share),
+                )
+            }
         },
         text = {
             Text(
@@ -1045,10 +1128,10 @@ fun FeedCard(
             ThreadForumInfo(item = item, onClick = onClickForum)
         },
         action = {
-            Row(modifier = Modifier.fillMaxWidth()) {
+            ThreadActionRow(item.get { threadId }) { share ->
                 ThreadShareBtn(
                     shareNum = item.get { shareNum }.toString(),
-                    onClick = {},
+                    onClick = share,
                     modifier = Modifier.weight(1f)
                 )
 
@@ -1116,10 +1199,10 @@ fun FeedCard(
             )
         },
         action = {
-            Row(modifier = Modifier.fillMaxWidth()) {
+            ThreadActionRow(item.get { threadInfo.threadId }) { share ->
                 ThreadShareBtn(
                     shareNum = item.get { threadInfo.shareNum }.toString(),
-                    onClick = {},
+                    onClick = share,
                     modifier = Modifier.weight(1f)
                 )
 
@@ -1202,10 +1285,10 @@ fun FeedCard(
             )
         },
         action = {
-            Row(modifier = Modifier.fillMaxWidth()) {
+            ThreadActionRow(item.get { thread_id }) { share ->
                 ThreadShareBtn(
                     shareNum = item.get { share_num }.toString(),
-                    onClick = {},
+                    onClick = share,
                     modifier = Modifier.weight(1f)
                 )
 
@@ -1260,6 +1343,16 @@ private fun ActionBtn(
     color: Color = LocalContentColor.current,
     onClick: (() -> Unit)? = null,
 ) {
+    if (LocalIosFeed.current && onClick != null) {
+        FeedAction(modifier, onClick) {
+            ProvideContentColor(color = LocalGlassColors.current.secondaryContent) {
+                icon()
+                Spacer(Modifier.width(5.dp))
+                ProvideTextStyle(IosTypography.caption) { text() }
+            }
+        }
+        return
+    }
     val clickableModifier =
         if (onClick != null) Modifier.debounceClickable(onClick = onClick) else Modifier
     Row(

@@ -1,5 +1,7 @@
 package com.huanchengfly.tieba.post.ui.page.main
 
+import androidx.compose.animation.AnimatedVisibilityScope
+import com.huanchengfly.tieba.post.ui.glass.sharedDock
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.mutableFloatStateOf
@@ -132,7 +134,7 @@ private fun NavigationWrapper(
 @RootNavGraph(start = true)
 @Destination
 @Composable
-fun MainPage(
+fun AnimatedVisibilityScope.MainPage(
     navigator: DestinationsNavigator,
     viewModel: MainViewModel = pageViewModel<MainUiIntent, MainViewModel>(emptyList()),
 ) {
@@ -424,9 +426,7 @@ fun MainPage(
                             }
                         }
                         if (floatingLayout) {
-                            // 底栏随主页一起走 MeiloX 的 homeAlphaTransition 交叉淡化；
-                            // 下沉形态不因路由切换重置。
-                            Box(modifier = Modifier.align(Alignment.BottomCenter)) {
+                            Box(Modifier.align(Alignment.BottomCenter).sharedDock(this@MainPage)) {
                                 MainBottomBars(
                                     currentPosition = currentPosition,
                                     onChangePosition = onChangePosition,

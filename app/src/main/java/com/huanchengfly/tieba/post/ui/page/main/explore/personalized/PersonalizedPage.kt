@@ -11,13 +11,11 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,15 +25,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.ExperimentalMaterialApi
-import androidx.compose.material.Icon
-import androidx.compose.material.MaterialTheme
-import androidx.compose.material.Text
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.pullrefresh.pullRefresh
-import androidx.compose.material.pullrefresh.rememberPullRefreshState
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -46,8 +37,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.huanchengfly.tieba.post.R
@@ -61,25 +50,30 @@ import com.huanchengfly.tieba.post.arch.collectPartialAsState
 import com.huanchengfly.tieba.post.arch.onEvent
 import com.huanchengfly.tieba.post.arch.onGlobalEvent
 import com.huanchengfly.tieba.post.arch.pageViewModel
-import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
-import com.huanchengfly.tieba.post.ui.page.main.LocalMainBottomInsets
-import com.huanchengfly.tieba.post.ui.common.theme.compose.pullRefreshIndicator
+import com.huanchengfly.tieba.post.ui.glass.GlassSurface
+import com.huanchengfly.tieba.post.ui.glass.IosTypography
+import com.huanchengfly.tieba.post.ui.glass.LocalGlassColors
+import com.huanchengfly.tieba.post.ui.glass.SfIcon
 import com.huanchengfly.tieba.post.ui.models.ThreadItemData
 import com.huanchengfly.tieba.post.ui.page.LocalNavigator
 import com.huanchengfly.tieba.post.ui.page.destinations.ForumPageDestination
 import com.huanchengfly.tieba.post.ui.page.destinations.ThreadPageDestination
 import com.huanchengfly.tieba.post.ui.page.destinations.UserProfilePageDestination
+import com.huanchengfly.tieba.post.ui.page.main.LocalMainBottomInsets
+import com.huanchengfly.tieba.post.ui.page.main.explore.FeedEmpty
+import com.huanchengfly.tieba.post.ui.page.main.explore.FeedLoadMore
+import com.huanchengfly.tieba.post.ui.page.main.explore.FeedRefreshBox
+import com.huanchengfly.tieba.post.ui.page.main.explore.FeedSpinner
 import com.huanchengfly.tieba.post.ui.widgets.compose.BlockTip
-import com.huanchengfly.tieba.post.ui.widgets.compose.PullRefreshLogoIndicator
 import com.huanchengfly.tieba.post.ui.widgets.compose.BlockableContent
 import com.huanchengfly.tieba.post.ui.widgets.compose.Container
-import com.huanchengfly.tieba.post.ui.widgets.compose.ErrorScreen
 import com.huanchengfly.tieba.post.ui.widgets.compose.FeedCard
 import com.huanchengfly.tieba.post.ui.widgets.compose.LazyLoad
 import com.huanchengfly.tieba.post.ui.widgets.compose.LoadMoreLayout
 import com.huanchengfly.tieba.post.ui.widgets.compose.MyLazyColumn
 import com.huanchengfly.tieba.post.ui.widgets.compose.SplashState
 import com.huanchengfly.tieba.post.ui.widgets.compose.states.StateScreen
+import com.kyant.shapes.Capsule
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.delay
@@ -97,7 +91,7 @@ fun PersonalizedPage(
     val navigator = LocalNavigator.current
     val isRefreshing by viewModel.uiState.collectPartialAsState(
         prop1 = PersonalizedUiState::isRefreshing,
-        initial = false
+        initial = true
     )
     val isLoadingMore by viewModel.uiState.collectPartialAsState(
         prop1 = PersonalizedUiState::isLoadingMore,
@@ -122,10 +116,6 @@ fun PersonalizedPage(
     val hiddenThreadIds by viewModel.uiState.collectPartialAsState(
         prop1 = PersonalizedUiState::hiddenThreadIds,
         initial = persistentListOf()
-    )
-    val pullRefreshState = rememberPullRefreshState(
-        refreshing = isRefreshing,
-        onRefresh = { viewModel.send(PersonalizedUiIntent.Refresh) }
     )
     val lazyListState = rememberLazyListState()
     viewModel.bindScrollToTopEvent(lazyListState = lazyListState)
@@ -174,30 +164,19 @@ fun PersonalizedPage(
             showRefreshTip = false
         }
     }
-//    if (lazyListState.isScrollInProgress) {
-//        DisposableEffect(Unit) {
-//            PauseLoadWhenScrollingDrawableDecodeInterceptor.scrolling = true
-//            onDispose {
-//                PauseLoadWhenScrollingDrawableDecodeInterceptor.scrolling = false
-//            }
-//        }
-//    }
     StateScreen(
         modifier = Modifier.fillMaxSize(),
         isEmpty = isEmpty,
         isError = isError,
         isLoading = isRefreshing,
         onReload = { viewModel.send(PersonalizedUiIntent.Refresh) },
-        errorScreen = {
-            error?.let {
-                ErrorScreen(
-                    error = it.get()
-                )
-            }
-        }
+        loadingScreen = { FeedSpinner() },
+        emptyScreen = { FeedEmpty { reload() } },
+        errorScreen = { FeedEmpty(error?.get()) { reload() } },
     ) {
-        Box(modifier = Modifier.pullRefresh(pullRefreshState)) {
+        FeedRefreshBox(isRefreshing, onRefresh = { viewModel.send(PersonalizedUiIntent.Refresh) }) {
             LoadMoreLayout(
+                indicator = { loading, end, ready -> FeedLoadMore(loading, end, ready) },
                 isLoading = isLoadingMore,
                 onLoadMore = { viewModel.send(PersonalizedUiIntent.LoadMore(currentPage + 1)) },
                 loadEnd = false,
@@ -255,13 +234,6 @@ fun PersonalizedPage(
                 )
             }
 
-            PullRefreshLogoIndicator(
-                refreshing = isRefreshing,
-                state = pullRefreshState,
-                modifier = Modifier.align(Alignment.TopCenter),
-                backgroundColor = ExtendedTheme.colors.pullRefreshIndicator,
-                contentColor = ExtendedTheme.colors.onPrimary,
-            )
 
             AnimatedVisibility(
                 visible = showRefreshTip,
@@ -279,21 +251,15 @@ fun PersonalizedPage(
 
 @Composable
 private fun BoxScope.RefreshTip(refreshCount: Int) {
-    Box(
-        modifier = Modifier
-            .padding(top = 72.dp)
-            .shadow(2.dp, RoundedCornerShape(100))
-            .clip(RoundedCornerShape(100))
-            .background(
-                color = ExtendedTheme.colors.primary,
-                shape = RoundedCornerShape(100)
-            )
-            .padding(horizontal = 16.dp, vertical = 8.dp)
-            .align(Alignment.TopCenter)
+    GlassSurface(
+        modifier = Modifier.align(Alignment.TopCenter).padding(top = 12.dp),
+        shape = Capsule(),
     ) {
         Text(
-            text = stringResource(id = R.string.toast_feed_refresh, refreshCount),
-            color = ExtendedTheme.colors.onAccent
+            text = stringResource(R.string.toast_feed_refresh, refreshCount),
+            style = IosTypography.subheadline,
+            color = LocalGlassColors.current.content,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
         )
     }
 }
@@ -320,7 +286,7 @@ private fun FeedList(
         state = state,
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
-        contentPadding = PaddingValues(top = 4.dp, bottom = LocalMainBottomInsets.current),
+        contentPadding = PaddingValues(top = 10.dp, bottom = LocalMainBottomInsets.current + 16.dp),
         modifier = Modifier.fillMaxWidth(),
     ) {
         itemsIndexed(
@@ -353,9 +319,7 @@ private fun FeedList(
                         BlockableContent(
                             blocked = blocked,
                             blockedTip = { BlockTip(text = { Text(text = stringResource(id = R.string.tip_blocked_thread)) }) },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 6.dp, horizontal = 10.dp)
+                            modifier = Modifier.fillMaxWidth()
                         ) {
                             Column {
                                 FeedCard(
@@ -403,14 +367,13 @@ private fun RefreshTip(
             .clickable(onClick = onRefresh)
             .padding(8.dp),
     ) {
-        Icon(
-            imageVector = Icons.Rounded.Refresh,
-            contentDescription = null
-        )
-        Spacer(modifier = Modifier.width(16.dp))
+        val tint = LocalGlassColors.current.accent
+        SfIcon("arrow.clockwise", null, tint = tint, size = 16.dp)
+        Spacer(modifier = Modifier.width(8.dp))
         Text(
-            text = stringResource(id = R.string.tip_refresh),
-            style = MaterialTheme.typography.subtitle1
+            text = stringResource(R.string.tip_refresh),
+            style = IosTypography.subheadline,
+            color = tint,
         )
     }
 }

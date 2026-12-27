@@ -49,6 +49,7 @@ message ThreadInfo {
   int32 isMemberTop = 54;
   int64 authorId = 56;
   string pids = 61;
+  int32 storecount = 68;
   ZhiBoInfoTW twzhibo_info = 72;
   PollInfo poll_info = 74;
   optional VideoInfo videoInfo = 79;
@@ -72,4 +73,5 @@ message ThreadInfo {
   string tabName = 176;
   int32 isDeleted = 181;
   int32 hotNum = 182;
+  uint32 collectNum = 190;
 }

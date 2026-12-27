@@ -94,6 +94,7 @@ import com.huanchengfly.tieba.post.services.NotifyJobService
 import com.huanchengfly.tieba.post.rememberPreferenceAsState
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
 import com.huanchengfly.tieba.post.ui.page.NavGraphs
+import com.huanchengfly.tieba.post.ui.glass.DockTransitionHost
 import com.huanchengfly.tieba.post.ui.glass.ToolbarTransitionHost
 import com.huanchengfly.tieba.post.ui.page.destinations.ForumPageDestination
 import com.huanchengfly.tieba.post.ui.page.destinations.MainPageDestination
@@ -606,11 +607,13 @@ class MainActivityV2 : BaseComposeActivity() {
                             )
                         ) {
                             ToolbarTransitionHost {
-                                DestinationsNavHost(
-                                    navController = navController,
-                                    navGraph = NavGraphs.root,
-                                    engine = engine,
-                                )
+                                DockTransitionHost {
+                                    DestinationsNavHost(
+                                        navController = navController,
+                                        navGraph = NavGraphs.root,
+                                        engine = engine,
+                                    )
+                                }
                             }
                         }
                     }

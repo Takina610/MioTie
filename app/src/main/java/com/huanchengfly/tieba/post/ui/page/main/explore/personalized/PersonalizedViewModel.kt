@@ -5,6 +5,7 @@ import com.huanchengfly.tieba.post.App
 import com.huanchengfly.tieba.post.api.TiebaApi
 import com.huanchengfly.tieba.post.api.models.AgreeBean
 import com.huanchengfly.tieba.post.api.models.CommonResponse
+import com.huanchengfly.tieba.post.api.retrofit.exception.TiebaApiException
 import com.huanchengfly.tieba.post.api.models.protos.ThreadInfo
 import com.huanchengfly.tieba.post.api.models.protos.personalized.DislikeReason
 import com.huanchengfly.tieba.post.api.models.protos.personalized.PersonalizedResponse
@@ -49,6 +50,7 @@ class PersonalizedViewModel @Inject constructor() :
 
     override fun dispatchEvent(partialChange: PersonalizedPartialChange): UiEvent? =
         when (partialChange) {
+            is PersonalizedPartialChange.Dislike.Failure -> CommonUiEvent.Toast(partialChange.error.getErrorMessage())
             is PersonalizedPartialChange.Refresh.Failure -> CommonUiEvent.Toast(partialChange.error.getErrorMessage())
             is PersonalizedPartialChange.LoadMore.Failure -> CommonUiEvent.Toast(partialChange.error.getErrorMessage())
             is PersonalizedPartialChange.Refresh.Success -> PersonalizedUiEvent.RefreshSuccess(
@@ -132,7 +134,10 @@ class PersonalizedViewModel @Inject constructor() :
                     clickTime,
                     reasons.joinToString(",") { it.get { extra } },
                 )
-            ).map<CommonResponse, PersonalizedPartialChange.Dislike> { PersonalizedPartialChange.Dislike.Success(threadId) }
+            ).map<CommonResponse, PersonalizedPartialChange.Dislike> { response ->
+                if (response.errorCode != 0) throw TiebaApiException(response)
+                PersonalizedPartialChange.Dislike.Success(threadId)
+            }
                 .catch { emit(PersonalizedPartialChange.Dislike.Failure(threadId, it)) }
                 .onStart { emit(PersonalizedPartialChange.Dislike.Start(threadId)) }
 
@@ -251,35 +256,27 @@ sealed interface PersonalizedPartialChange : PartialChange<PersonalizedUiState> 
     }
 
     sealed class Dislike private constructor() : PersonalizedPartialChange {
-        override fun reduce(oldState: PersonalizedUiState): PersonalizedUiState =
-            when (this) {
-                is Start -> {
-                    if (!oldState.hiddenThreadIds.contains(threadId)) {
-                        oldState.copy(hiddenThreadIds = (oldState.hiddenThreadIds + threadId).toImmutableList())
-                    } else {
-                        oldState
-                    }
-                }
-                is Success -> {
-                    if (!oldState.hiddenThreadIds.contains(threadId)) {
-                        oldState.copy(hiddenThreadIds = (oldState.hiddenThreadIds + threadId).toImmutableList())
-                    } else {
-                        oldState
-                    }
-                }
-                is Failure -> oldState
+        abstract val threadId: Long
+
+        override fun reduce(oldState: PersonalizedUiState): PersonalizedUiState {
+            val hidden = oldState.hiddenThreadIds
+            return when {
+                this is Failure -> oldState.copy(hiddenThreadIds = (hidden - threadId).toImmutableList())
+                threadId in hidden -> oldState
+                else -> oldState.copy(hiddenThreadIds = (hidden + threadId).toImmutableList())
             }
+        }
 
         data class Start(
-            val threadId: Long,
+            override val threadId: Long,
         ) : Dislike()
 
         data class Success(
-            val threadId: Long,
+            override val threadId: Long,
         ) : Dislike()
 
         data class Failure(
-            val threadId: Long,
+            override val threadId: Long,
             val error: Throwable,
         ) : Dislike()
     }

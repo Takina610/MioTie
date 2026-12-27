@@ -1,20 +1,17 @@
 package com.huanchengfly.tieba.post.ui.page.main.explore.concern
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.ExperimentalMaterialApi
-import androidx.compose.material.pullrefresh.pullRefresh
-import androidx.compose.material.pullrefresh.rememberPullRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.unit.dp
 import com.huanchengfly.tieba.post.api.models.protos.hasAgree
 import com.huanchengfly.tieba.post.arch.CommonUiEvent.ScrollToTop.bindScrollToTopEvent
@@ -23,15 +20,16 @@ import com.huanchengfly.tieba.post.arch.collectPartialAsState
 import com.huanchengfly.tieba.post.arch.onGlobalEvent
 import com.huanchengfly.tieba.post.arch.pageViewModel
 import com.huanchengfly.tieba.post.arch.wrapImmutable
-import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
-import com.huanchengfly.tieba.post.ui.common.theme.compose.pullRefreshIndicator
-import com.huanchengfly.tieba.post.ui.page.main.LocalMainBottomInsets
 import com.huanchengfly.tieba.post.ui.page.LocalNavigator
 import com.huanchengfly.tieba.post.ui.page.destinations.ForumPageDestination
 import com.huanchengfly.tieba.post.ui.page.destinations.ThreadPageDestination
 import com.huanchengfly.tieba.post.ui.page.destinations.UserProfilePageDestination
+import com.huanchengfly.tieba.post.ui.page.main.LocalMainBottomInsets
+import com.huanchengfly.tieba.post.ui.page.main.explore.FeedEmpty
+import com.huanchengfly.tieba.post.ui.page.main.explore.FeedLoadMore
+import com.huanchengfly.tieba.post.ui.page.main.explore.FeedRefreshBox
+import com.huanchengfly.tieba.post.ui.page.main.explore.FeedSpinner
 import com.huanchengfly.tieba.post.ui.widgets.compose.Container
-import com.huanchengfly.tieba.post.ui.widgets.compose.PullRefreshLogoIndicator
 import com.huanchengfly.tieba.post.ui.widgets.compose.FeedCard
 import com.huanchengfly.tieba.post.ui.widgets.compose.LazyLoad
 import com.huanchengfly.tieba.post.ui.widgets.compose.LoadMoreLayout
@@ -50,7 +48,7 @@ fun ConcernPage(
     val navigator = LocalNavigator.current
     val isRefreshing by viewModel.uiState.collectPartialAsState(
         prop1 = ConcernUiState::isRefreshing,
-        initial = false
+        initial = true
     )
     val isLoadingMore by viewModel.uiState.collectPartialAsState(
         prop1 = ConcernUiState::isLoadingMore,
@@ -64,9 +62,6 @@ fun ConcernPage(
         prop1 = ConcernUiState::data,
         initial = persistentListOf()
     )
-    val pullRefreshState = rememberPullRefreshState(
-        refreshing = isRefreshing,
-        onRefresh = { viewModel.send(ConcernUiIntent.Refresh) })
 
     onGlobalEvent<GlobalEvent.Refresh>(
         filter = { it.key == "concern" }
@@ -77,10 +72,15 @@ fun ConcernPage(
     val lazyListState = rememberLazyListState()
     viewModel.bindScrollToTopEvent(lazyListState = lazyListState)
 
-    Box(
-        modifier = Modifier.pullRefresh(pullRefreshState)
-    ) {
+    FeedRefreshBox(isRefreshing && data.isNotEmpty(), onRefresh = { viewModel.send(ConcernUiIntent.Refresh) }) {
+        if (data.isEmpty()) {
+            Box(Modifier.align(Alignment.Center)) {
+                if (isRefreshing) FeedSpinner() else FeedEmpty { viewModel.send(ConcernUiIntent.Refresh) }
+            }
+            return@FeedRefreshBox
+        }
         LoadMoreLayout(
+            indicator = { loading, end, ready -> FeedLoadMore(loading, end, ready) },
             isLoading = isLoadingMore,
             onLoadMore = { viewModel.send(ConcernUiIntent.LoadMore(nextPageTag)) },
             lazyListState = lazyListState,
@@ -91,7 +91,7 @@ fun ConcernPage(
                 state = lazyListState,
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp),
-                contentPadding = PaddingValues(top = 4.dp, bottom = LocalMainBottomInsets.current),
+                contentPadding = PaddingValues(top = 10.dp, bottom = LocalMainBottomInsets.current + 16.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 itemsIndexed(
@@ -101,9 +101,7 @@ fun ConcernPage(
                 ) { index, item ->
                     Container {
                         if (item.recommendType == 1) {
-                            Column(
-                                modifier = Modifier.padding(vertical = 6.dp)
-                            ) {
+                            Column {
                                 FeedCard(
                                     item = wrapImmutable(item.threadList!!),
                                     onClick = {
@@ -146,12 +144,5 @@ fun ConcernPage(
             }
         }
 
-        PullRefreshLogoIndicator(
-            refreshing = isRefreshing,
-            state = pullRefreshState,
-            modifier = Modifier.align(Alignment.TopCenter),
-            backgroundColor = ExtendedTheme.colors.pullRefreshIndicator,
-            contentColor = ExtendedTheme.colors.onPrimary,
-        )
     }
 }
