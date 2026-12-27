@@ -51,7 +51,6 @@ import com.huanchengfly.tieba.post.ui.glass.LocalFloatingHeaderInset
 import com.huanchengfly.tieba.post.ui.glass.LocalGlassColors
 import com.huanchengfly.tieba.post.ui.models.ThreadItemData
 import com.huanchengfly.tieba.post.ui.page.LocalNavigator
-import com.huanchengfly.tieba.post.ui.page.destinations.ForumRuleDetailPageDestination
 import com.huanchengfly.tieba.post.ui.page.destinations.ThreadPageDestination
 import com.huanchengfly.tieba.post.ui.page.destinations.UserProfilePageDestination
 import com.huanchengfly.tieba.post.ui.page.forum.getSortType
@@ -169,6 +168,7 @@ private fun TopThreadItem(
 
 @Composable
 private fun ThreadList(
+    filters: @Composable () -> Unit,
     categories: @Composable () -> Unit,
     hasCategories: Boolean,
     loading: Boolean,
@@ -177,8 +177,6 @@ private fun ThreadList(
     onItemClicked: (ThreadInfo) -> Unit,
     onItemReplyClicked: (ThreadInfo) -> Unit,
     onAgree: (ThreadInfo) -> Unit,
-    forumRuleTitle: String? = null,
-    onOpenForumRule: (() -> Unit)? = null,
     onOriginThreadClicked: (OriginThreadInfo) -> Unit = {},
     onUserClicked: (User) -> Unit = {},
 ) {
@@ -197,22 +195,11 @@ private fun ThreadList(
             bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         )
     ) {
+        item(key = "forum-filters") { filters() }
         if (hasCategories) item(key = "forum-categories") { categories() }
         if (loading) {
             item(key = "forum-loading") {
                 CompositionLocalProvider(LocalFloatingHeaderInset provides 0.dp) { FeedSkeleton() }
-            }
-        }
-        if (!forumRuleTitle.isNullOrEmpty()) {
-            item(key = "ForumRule") {
-                TopThreadItem(
-                    title = forumRuleTitle,
-                    onClick = {
-                        onOpenForumRule?.invoke()
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    type = stringResource(id = R.string.desc_forum_rule)
-                )
             }
         }
         itemsIndexed(
@@ -270,6 +257,7 @@ private fun ThreadList(
 @OptIn(ExperimentalMaterialApi::class)
 @Composable
 fun ForumThreadListPage(
+    filters: @Composable () -> Unit,
     forumId: Long,
     forumName: String,
     isGood: Boolean = false,
@@ -330,10 +318,6 @@ fun ForumThreadListPage(
         prop1 = ForumThreadListUiState::currentPage,
         initial = 1
     )
-    val forumRuleTitle by viewModel.uiState.collectPartialAsState(
-        prop1 = ForumThreadListUiState::forumRuleTitle,
-        initial = null
-    )
     val threadList by viewModel.uiState.collectPartialAsState(
         prop1 = ForumThreadListUiState::threadList,
         initial = persistentListOf()
@@ -377,6 +361,7 @@ fun ForumThreadListPage(
             modifier = Modifier.fillMaxSize()
         ) {
             ThreadList(
+                filters = filters,
                 loading = isRefreshing && threadList.isEmpty(),
                 hasCategories = isGood && goodClassifies.isNotEmpty(),
                 categories = {
@@ -424,10 +409,6 @@ fun ForumThreadListPage(
                             it.agree?.hasAgree ?: 0
                         )
                     )
-                },
-                forumRuleTitle = forumRuleTitle,
-                onOpenForumRule = {
-                    navigator.navigate(ForumRuleDetailPageDestination(forumId))
                 },
                 onOriginThreadClicked = {
                     navigator.navigate(

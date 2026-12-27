@@ -69,6 +69,7 @@ import kotlinx.coroutines.launch
 @OptIn(ExperimentalMaterialApi::class)
 @Composable
 fun GeneralTabListPage(
+    filters: @Composable () -> Unit,
     forumId: Long,
     forumName: String,
     navTabInfo: FrsTabInfo,
@@ -190,6 +191,7 @@ fun GeneralTabListPage(
             modifier = Modifier.fillMaxSize()
         ) {
             ThreadList(
+                filters = filters,
                 loading = isRefreshing && threadList.isEmpty(),
                 hasCategories = navTabInfo.sub_tab_list.isNotEmpty(),
                 categories = {
@@ -288,6 +290,7 @@ private fun TopThreadItem(
 
 @Composable
 private fun ThreadList(
+    filters: @Composable () -> Unit,
     categories: @Composable () -> Unit,
     hasCategories: Boolean,
     loading: Boolean,
@@ -313,6 +316,7 @@ private fun ThreadList(
         ),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        item(key = "forum-filters") { filters() }
         if (hasCategories) item(key = "forum-categories") { categories() }
         if (loading) {
             item(key = "forum-loading") {

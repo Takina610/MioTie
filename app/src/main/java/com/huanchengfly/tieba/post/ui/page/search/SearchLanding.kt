@@ -39,7 +39,6 @@ internal fun SearchLanding(
 ) {
     val navigator = LocalNavigator.current
     val colors = LocalGlassColors.current
-    var expanded by rememberSaveable { mutableStateOf(false) }
     val recent = remember(forums) { forums.filter { it.data.isNotBlank() }.distinctBy { it.data } }
     val avatars = remember(recent) { FollowedForumsCache.getAllFollowedForums().associate { it.forumName to it.avatar } }
     var forumsExpanded by rememberSaveable { mutableStateOf(true) }
@@ -53,36 +52,7 @@ internal fun SearchLanding(
     ) {
         if (history.isNotEmpty()) {
             item("history") {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.title_search_history), Modifier.weight(1f).padding(start = 4.dp),
-                        style = IosTypography.headline, color = colors.content)
-                    GlassButton(onClick = onClear, height = 32.dp) {
-                        Text(stringResource(R.string.button_clear_all), style = IosTypography.caption, color = colors.content)
-                    }
-                }
-                IosGroupedList(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                    val shown = if (expanded) history else history.take(5)
-                    shown.forEachIndexed { index, record ->
-                        IosListRow(
-                            title = record.content,
-                            systemName = "clock",
-                            showTopSeparator = index > 0,
-                            onClick = { onSearch(record.content) },
-                            trailing = {
-                                Box(Modifier.size(40.dp).clickable { onDelete(record) }, contentAlignment = Alignment.Center) {
-                                    SfIcon("xmark", stringResource(R.string.title_delete), size = 14.dp, tint = colors.secondaryContent)
-                                }
-                            },
-                        )
-                    }
-                    if (history.size > 5) {
-                        IosListRow(
-                            stringResource(if (expanded) R.string.button_expand_less_history else R.string.button_expand_more_history),
-                            systemName = if (expanded) "chevron.up" else "chevron.down",
-                            showDisclosure = false, onClick = { expanded = !expanded },
-                        )
-                    }
-                }
+                SearchHistoryGroup(history, { it.content }, onSearch, onDelete, onClear)
             }
         }
         if (recent.isNotEmpty()) {
@@ -103,6 +73,49 @@ internal fun SearchLanding(
             } else {
                 TopicRank(ranking)
             }
+        }
+    }
+}
+
+
+@Composable
+internal fun <T> SearchHistoryGroup(
+    history: List<T>,
+    text: (T) -> String,
+    onSearch: (String) -> Unit,
+    onDelete: (T) -> Unit,
+    onClear: () -> Unit,
+) {
+    val colors = LocalGlassColors.current
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.title_search_history), Modifier.weight(1f).padding(start = 4.dp),
+            style = IosTypography.headline, color = colors.content)
+        GlassButton(onClick = onClear, height = 32.dp) {
+            Text(stringResource(R.string.button_clear_all), style = IosTypography.caption, color = colors.content)
+        }
+    }
+    IosGroupedList(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        val shown = if (expanded) history else history.take(5)
+        shown.forEachIndexed { index, record ->
+            IosListRow(
+                title = text(record),
+                systemName = "clock",
+                showTopSeparator = index > 0,
+                onClick = { onSearch(text(record)) },
+                trailing = {
+                    Box(Modifier.size(40.dp).clickable { onDelete(record) }, contentAlignment = Alignment.Center) {
+                        SfIcon("xmark", stringResource(R.string.title_delete), size = 14.dp, tint = colors.secondaryContent)
+                    }
+                },
+            )
+        }
+        if (history.size > 5) {
+            IosListRow(
+                stringResource(if (expanded) R.string.button_expand_less_history else R.string.button_expand_more_history),
+                systemName = if (expanded) "chevron.up" else "chevron.down",
+                showDisclosure = false, onClick = { expanded = !expanded },
+            )
         }
     }
 }

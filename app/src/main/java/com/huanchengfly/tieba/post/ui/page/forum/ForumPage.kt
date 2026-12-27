@@ -1,20 +1,16 @@
 package com.huanchengfly.tieba.post.ui.page.forum
 
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import com.huanchengfly.tieba.post.ui.glass.LocalFloatingHeaderInset
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -24,10 +20,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.ExperimentalMaterialApi
-import androidx.compose.material.Icon
-import androidx.compose.material.LinearProgressIndicator
 import androidx.compose.material.Text
-import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.rememberScaffoldState
 import androidx.compose.runtime.Composable
@@ -42,7 +35,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -67,10 +59,6 @@ import com.huanchengfly.tieba.post.getInt
 import com.huanchengfly.tieba.post.models.ForumHistoryExtra
 import com.huanchengfly.tieba.post.models.database.History
 import com.huanchengfly.tieba.post.toastShort
-import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
-import com.huanchengfly.tieba.post.ui.glass.FloatingHeaderLayout
-import com.huanchengfly.tieba.post.ui.glass.GlassButton
-import com.huanchengfly.tieba.post.ui.glass.GlassEmphasis
 import com.huanchengfly.tieba.post.ui.glass.GlassIconButton
 import com.huanchengfly.tieba.post.ui.glass.IosMenuItem
 import com.huanchengfly.tieba.post.ui.glass.IosPopMenuButton
@@ -78,19 +66,14 @@ import com.huanchengfly.tieba.post.ui.glass.IosTypography
 import com.huanchengfly.tieba.post.ui.glass.LocalGlassColors
 import com.huanchengfly.tieba.post.ui.glass.SfIcon
 import com.huanchengfly.tieba.post.ui.glass.SharedToolbarButton
-import com.huanchengfly.tieba.post.ui.glass.ToolbarMenu
-import com.huanchengfly.tieba.post.ui.glass.ToolbarMenuItem
 import com.huanchengfly.tieba.post.ui.page.LocalNavigator
 import com.huanchengfly.tieba.post.ui.page.ProvideNavigator
-import com.huanchengfly.tieba.post.ui.page.destinations.ForumDetailPageDestination
-import com.huanchengfly.tieba.post.ui.page.destinations.ForumSearchPostPageDestination
 import com.huanchengfly.tieba.post.ui.page.destinations.ReplyPageDestination
 import com.huanchengfly.tieba.post.ui.page.forum.generaltablist.GeneralTabListPage
 import com.huanchengfly.tieba.post.ui.page.forum.generaltablist.GeneralTabListUiEvent
 import com.huanchengfly.tieba.post.ui.page.forum.threadlist.ForumThreadListPage
 import com.huanchengfly.tieba.post.ui.page.forum.threadlist.ForumThreadListUiEvent
 import com.huanchengfly.tieba.post.ui.page.settings.IosGlassPageScaffold
-import com.huanchengfly.tieba.post.ui.widgets.compose.Avatar
 import com.huanchengfly.tieba.post.ui.widgets.compose.AvatarPlaceholder
 import com.huanchengfly.tieba.post.ui.widgets.compose.ConfirmDialog
 import com.huanchengfly.tieba.post.ui.widgets.compose.LazyLoad
@@ -99,7 +82,6 @@ import com.huanchengfly.tieba.post.ui.widgets.compose.LocalIosFeed
 import com.huanchengfly.tieba.post.ui.widgets.compose.MyScaffold
 import com.huanchengfly.tieba.post.ui.widgets.compose.PullToRefreshLayout
 import com.huanchengfly.tieba.post.ui.widgets.compose.Sizes
-import com.huanchengfly.tieba.post.ui.widgets.compose.debounceClickable
 import com.huanchengfly.tieba.post.ui.widgets.compose.rememberDialogState
 import com.huanchengfly.tieba.post.ui.widgets.compose.states.FeedSkeleton
 import com.huanchengfly.tieba.post.ui.widgets.compose.states.SkeletonSegments
@@ -107,14 +89,11 @@ import com.huanchengfly.tieba.post.ui.widgets.compose.states.StateScreen
 import com.huanchengfly.tieba.post.ui.widgets.compose.states.skeleton
 import com.huanchengfly.tieba.post.utils.AccountUtil.LocalAccount
 import com.huanchengfly.tieba.post.utils.HistoryUtil
-import com.huanchengfly.tieba.post.utils.TiebaUtil
 import com.huanchengfly.tieba.post.utils.appPreferences
 import com.huanchengfly.tieba.post.utils.requestPinShortcut
 import com.ramcosta.composedestinations.annotation.DeepLink
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
-import kotlin.math.max
-import kotlin.math.min
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
@@ -177,135 +156,6 @@ private fun ForumHeaderPlaceholder(
             }
         }
     }
-}
-
-@Composable
-private fun ForumHeader(
-    forumInfoImmutableHolder: ImmutableHolder<ForumInfo>,
-    onOpenForumInfo: () -> Unit,
-    onBtnClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val (forum) = forumInfoImmutableHolder
-    Column(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Avatar(
-                data = forum.avatar,
-                size = Sizes.Large,
-                contentDescription = null
-            )
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    modifier = Modifier.debounceClickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = onOpenForumInfo
-                    )
-                ) {
-                    Text(
-                        text = stringResource(id = R.string.title_forum, forum.name),
-                        style = IosTypography.title2, color = LocalGlassColors.current.content,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-//                    Icon(
-//                        imageVector = Icons.Rounded.KeyboardArrowRight,
-//                        contentDescription = null,
-//                        modifier = Modifier.size(16.dp)
-//                    )
-                }
-                AnimatedVisibility(visible = forum.is_like == 1) {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        LinearProgressIndicator(
-                            progress = max(
-                                0F,
-                                min(
-                                    1F,
-                                    forum.cur_score * 1.0F / (max(1.0F, forum.levelup_score * 1.0F))
-                                )
-                            ),
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(100))
-                                .height(5.dp),
-                            color = LocalGlassColors.current.accent,
-                            backgroundColor = ExtendedTheme.colors.primary.copy(alpha = 0.25f)
-                        )
-                        Text(
-                            text = stringResource(
-                                id = R.string.tip_forum_header_liked,
-                                forum.user_level.toString(),
-                                forum.level_name
-                            ),
-                            style = IosTypography.caption,
-                            color = LocalGlassColors.current.secondaryContent,
-                        )
-                    }
-                }
-            }
-            val btnEnabled =
-                (forum.is_like != 1) || (forum.sign_in_info?.user_info?.is_sign_in != 1)
-            if (LocalAccount.current != null) {
-                GlassButton(
-                    onClick = onBtnClick,
-                    height = 36.dp,
-                    emphasis = if (btnEnabled) GlassEmphasis.Prominent else GlassEmphasis.Regular,
-                    enabled = btnEnabled,
-                ) {
-                    val text = when {
-                        forum.is_like != 1 -> stringResource(id = R.string.button_follow)
-                        forum.sign_in_info?.user_info?.is_sign_in == 1 -> stringResource(
-                            id = R.string.button_signed_in,
-                            forum.sign_in_info.user_info.cont_sign_num
-                        )
-
-                        else -> stringResource(id = R.string.button_sign_in)
-                    }
-                    Text(text = text, style = IosTypography.subheadline)
-                }
-            }
-        }
-//        Row(
-//            modifier = Modifier
-//                .clip(RoundedCornerShape(8.dp))
-//                .background(color = ExtendedTheme.colors.chip)
-//                .padding(vertical = 20.dp),
-//            verticalAlignment = Alignment.CenterVertically,
-//        ) {
-//            StatCardItem(
-//                statNum = forum.member_num,
-//                statText = stringResource(id = R.string.text_stat_follow)
-//            )
-//            HorizontalDivider(color = Color(if (ExtendedTheme.colors.isNightMode) 0xFF808080 else 0xFFDEDEDE))
-//            StatCardItem(
-//                statNum = forum.thread_num,
-//                statText = stringResource(id = R.string.text_stat_threads)
-//            )
-//            HorizontalDivider(color = Color(if (ExtendedTheme.colors.isNightMode) 0xFF808080 else 0xFFDEDEDE))
-//            StatCardItem(
-//                statNum = forum.post_num,
-//                statText = stringResource(id = R.string.title_stat_posts_num)
-//            )
-//        }
-    }
-}
-
-private fun shareForum(context: Context, forumName: String) {
-    TiebaUtil.shareText(
-        context,
-        "https://tieba.baidu.com/f?kw=$forumName",
-        context.getString(R.string.title_forum, forumName)
-    )
 }
 
 private suspend fun sendToDesktop(
@@ -423,8 +273,7 @@ fun ForumPage(
     val currentPage = pagerState.currentPage.coerceIn(lists.indices)
     val currentListState = lists[currentPage]
     val coroutineScope = rememberCoroutineScope()
-    val header = rememberSaveable(forumName, saver = ForumHeaderScroll.saver) { ForumHeaderScroll() }
-    val showTitle by remember(header) { derivedStateOf { header.collapsed } }
+    val header = rememberSaveable(forumName, saver = ForumHomeScroll.saver) { ForumHomeScroll() }
     val enablePullToRefresh = currentPage < 2 && !currentListState.canScrollBackward
 
     val unlikeDialogState = rememberDialogState()
@@ -537,44 +386,7 @@ fun ForumPage(
                     var tabSorts by rememberSaveable(forumName, labels.size) {
                         mutableStateOf(IntArray(labels.size).apply { this[0] = getSortType(context, forumName) })
                     }
-                    val forumHeader: @Composable () -> Unit = {
-                        forumInfo?.let { holder ->
-                            ForumHeader(
-                                forumInfoImmutableHolder = holder,
-                                onOpenForumInfo = {
-                                    navigator.navigate(
-                                        ForumDetailPageDestination(
-                                            forumId = holder.get { this.id })
-                                    )
-                                },
-                                onBtnClick = {
-                                    val (forum) = holder
-                                    when {
-                                        forum.is_like != 1 -> viewModel.send(
-                                            ForumUiIntent.Like(
-                                                forum.id,
-                                                forum.name,
-                                                tbs ?: account!!.tbs
-                                            )
-                                        )
-
-                                        forum.sign_in_info?.user_info?.is_sign_in != 1 -> {
-                                            viewModel.send(
-                                                ForumUiIntent.SignIn(
-                                                    forum.id,
-                                                    forum.name,
-                                                    tbs ?: account!!.tbs
-                                                )
-                                            )
-                                        }
-                                    }
-                                },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .collapsibleForumHeader(header)
-                                    .padding(16.dp)
-                            )
-                        }
+                    val filters: @Composable () -> Unit = {
                         val selectedSort = tabSorts[currentPage]
                         Row(
                             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp),
@@ -698,44 +510,50 @@ fun ForumPage(
                             }
                         }
                     ) {
-                        FloatingHeaderLayout(background, currentListState, toolbar = {
-                            ForumToolbar(
-                                forumName = forumName,
-                                showTitle = showTitle,
-                                onSendToDesktop = {
-                                    if (forumInfo != null) {
-                                        val (forum) = forumInfo!!
-                                        coroutineScope.launch {
-                                            sendToDesktop(
-                                                context,
-                                                forum,
-                                                onSuccess = {
-                                                    coroutineScope.launch {
-                                                        snackbarHostState.showSnackbar(
-                                                            message = context.getString(
-                                                                R.string.toast_send_to_desktop_success
-                                                            )
-                                                        )
-                                                    }
-                                                },
-                                                onFailure = {
-                                                    coroutineScope.launch {
-                                                        snackbarHostState.showSnackbar(
-                                                            message = context.getString(
-                                                                R.string.toast_send_to_desktop_failed,
-                                                                it
-                                                            )
-                                                        )
-                                                    }
-                                                }
-                                            )
+                        val (forum) = forumInfo!!
+                        ForumHomeLayout(
+                            forum = forum,
+                            header = header,
+                            listState = currentListState,
+                            background = background,
+                            onFollowOrSign = {
+                                val token = tbs ?: account?.tbs
+                                if (token != null) {
+                                    viewModel.send(
+                                        if (forum.is_like != 1) ForumUiIntent.Like(forum.id, forum.name, token)
+                                        else ForumUiIntent.SignIn(forum.id, forum.name, token)
+                                    )
+                                }
+                            },
+                            onSendToDesktop = {
+                                coroutineScope.launch {
+                                    sendToDesktop(
+                                        context,
+                                        forum,
+                                        onSuccess = {
+                                            coroutineScope.launch {
+                                                snackbarHostState.showSnackbar(
+                                                    message = context.getString(
+                                                        R.string.toast_send_to_desktop_success
+                                                    )
+                                                )
+                                            }
+                                        },
+                                        onFailure = {
+                                            coroutineScope.launch {
+                                                snackbarHostState.showSnackbar(
+                                                    message = context.getString(
+                                                        R.string.toast_send_to_desktop_failed,
+                                                        it
+                                                    )
+                                                )
+                                            }
                                         }
-                                    }
-                                },
-                                onUnfollow = if (forumInfo?.get { is_like } == 1) ({ unlikeDialogState.show() }) else null,
-                                forumId = forumInfo?.get { id }
-                            )
-                        }) {
+                                    )
+                                }
+                            },
+                            onUnfollow = { unlikeDialogState.show() },
+                        ) {
                             var isFakeLoading by remember { mutableStateOf(false) }
                             LaunchedEffect(isFakeLoading) {
                                 if (isFakeLoading) {
@@ -744,54 +562,49 @@ fun ForumPage(
                                 }
                             }
 
-                            Column(
-                                Modifier.fillMaxSize().padding(top = LocalFloatingHeaderInset.current + 6.dp)
-                            ) {
-                                forumHeader()
-                                CompositionLocalProvider(LocalFloatingHeaderInset provides 0.dp) {
-                                    PullToRefreshLayout(
-                                        refreshing = isFakeLoading,
-                                        enabled = enablePullToRefresh,
-                                        onRefresh = {
-                                            coroutineScope.emitGlobalEvent(
-                                                ForumThreadListUiEvent.Refresh(
-                                                    currentPage == 1,
-                                                    getSortType(
-                                                        context,
-                                                        forumName
-                                                    )
-                                                )
+                            PullToRefreshLayout(
+                                refreshing = isFakeLoading,
+                                enabled = enablePullToRefresh,
+                                onRefresh = {
+                                    coroutineScope.emitGlobalEvent(
+                                        ForumThreadListUiEvent.Refresh(
+                                            currentPage == 1,
+                                            getSortType(
+                                                context,
+                                                forumName
                                             )
-                                            isFakeLoading = true
-                                        }
-                                    ) {
-                                        Box(Modifier.fillMaxSize().nestedScroll(header)) {
-                                            LazyLoadHorizontalPager(
-                                                state = pagerState,
-                                                modifier = Modifier.fillMaxSize(),
-                                                key = { it },
-                                                verticalAlignment = Alignment.Top,
-                                                userScrollEnabled = true,
-                                            ) { pageIndex ->
-                                                when (pageIndex) {
-                                                    0, 1 -> ForumThreadListPage(
+                                        )
+                                    )
+                                    isFakeLoading = true
+                                }
+                            ) {
+                                Box(Modifier.fillMaxSize().nestedScroll(header)) {
+                                    LazyLoadHorizontalPager(
+                                        state = pagerState,
+                                        modifier = Modifier.fillMaxSize(),
+                                        key = { it },
+                                        verticalAlignment = Alignment.Top,
+                                        userScrollEnabled = true,
+                                    ) { pageIndex ->
+                                        when (pageIndex) {
+                                            0, 1 -> ForumThreadListPage(
+                                                filters = filters,
+                                                forumId = forumInfo!!.get { id },
+                                                forumName = forumInfo!!.get { name },
+                                                isGood = pageIndex == 1,
+                                                lazyListState = lists[pageIndex],
+                                            )
+                                            else -> {
+                                                val tabIndex = pageIndex - 2
+                                                if (tabIndex < generalTabs.size) {
+                                                    GeneralTabListPage(
+                                                        filters = filters,
                                                         forumId = forumInfo!!.get { id },
                                                         forumName = forumInfo!!.get { name },
-                                                        isGood = pageIndex == 1,
+                                                        navTabInfo = generalTabs[tabIndex],
                                                         lazyListState = lists[pageIndex],
+                                                        viewModel = pageViewModel(key = "general_tab_$tabIndex"),
                                                     )
-                                                    else -> {
-                                                        val tabIndex = pageIndex - 2
-                                                        if (tabIndex < generalTabs.size) {
-                                                            GeneralTabListPage(
-                                                                forumId = forumInfo!!.get { id },
-                                                                forumName = forumInfo!!.get { name },
-                                                                navTabInfo = generalTabs[tabIndex],
-                                                                lazyListState = lists[pageIndex],
-                                                                viewModel = pageViewModel(key = "general_tab_$tabIndex"),
-                                                            )
-                                                        }
-                                                    }
                                                 }
                                             }
                                         }
@@ -815,10 +628,13 @@ fun LoadingPlaceholder(
         modifier = Modifier
             .fillMaxSize(),
         topBar = {
-            ForumToolbar(
-                forumName = forumName,
-                showTitle = false,
-            )
+            val navigator = LocalNavigator.current
+            val back = stringResource(R.string.button_back)
+            Box(Modifier.statusBarsPadding().padding(8.dp)) {
+                SharedToolbarButton("back", back, { navigator.navigateUp() }, group = "navigation") {
+                    SfIcon("chevron.left", back, mirrored = true)
+                }
+            }
         }
     ) { contentPadding ->
         Column(
@@ -834,49 +650,5 @@ fun LoadingPlaceholder(
             SkeletonSegments()
             FeedSkeleton()
         }
-    }
-}
-
-@Composable
-private fun ForumToolbar(
-    forumName: String,
-    showTitle: Boolean,
-    onSendToDesktop: (() -> Unit)? = null,
-    onUnfollow: (() -> Unit)? = null,
-    forumId: Long? = null,
-) {
-    val navigator = LocalNavigator.current
-    Row(
-        Modifier.fillMaxWidth().statusBarsPadding().height(62.dp).padding(horizontal = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        val back = stringResource(R.string.button_back)
-        SharedToolbarButton("back", back, { navigator.navigateUp() }, group = "navigation") {
-            SfIcon("chevron.left", back, mirrored = true)
-        }
-        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-            if (showTitle) Text(
-                stringResource(R.string.title_forum, forumName), style = IosTypography.headline,
-                color = LocalGlassColors.current.content, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
-        }
-        val context = LocalContext.current
-        ToolbarMenu("forum-menu", buildList {
-            if (forumId != null) {
-                add(ToolbarMenuItem(stringResource(R.string.btn_search_in_forum), "magnifyingglass") {
-                    navigator.navigate(ForumSearchPostPageDestination(forumName, forumId))
-                })
-            }
-            add(ToolbarMenuItem(stringResource(R.string.title_share), "square.and.arrow.up") {
-                shareForum(context, forumName)
-            })
-            if (onSendToDesktop != null) {
-                add(ToolbarMenuItem(stringResource(R.string.title_send_to_desktop), "plus.app", onClick = onSendToDesktop))
-            }
-            if (onUnfollow != null) {
-                add(ToolbarMenuItem(stringResource(R.string.title_unfollow), "person.badge.minus",
-                    destructive = true, onClick = onUnfollow))
-            }
-        })
     }
 }

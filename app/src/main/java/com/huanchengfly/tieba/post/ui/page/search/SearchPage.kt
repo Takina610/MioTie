@@ -45,6 +45,7 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalFocusManager
@@ -227,17 +228,7 @@ fun SearchPage(
             Box(
                 Modifier.fillMaxSize().recordBackdropSource(searchBackdrop).background(background)
                     .windowInsetsPadding(bottomInsets)
-                    .drawWithCache {
-                        val start = (size.height - 92.dp.toPx()).coerceAtLeast(0f)
-                        val fade = Brush.verticalGradient(
-                            listOf(background.copy(alpha = 0f), background.copy(alpha = 0.82f), background),
-                            startY = start, endY = size.height.coerceAtLeast(1f),
-                        )
-                        onDrawWithContent {
-                            drawContent()
-                            drawRect(fade)
-                        }
-                    }
+                    .searchBottomFade(background)
             ) {
                 when {
                     !isKeywordEmpty -> Column(Modifier.fillMaxSize().statusBarsPadding()) {
@@ -285,7 +276,7 @@ fun SearchPage(
 }
 
 @Composable
-private fun SearchCapsule(
+internal fun SearchCapsule(
     query: TextFieldValue,
     onQueryChange: (TextFieldValue) -> Unit,
     submitKeyword: (String) -> Unit,
@@ -295,6 +286,7 @@ private fun SearchCapsule(
     source: Rect?,
     searchBackdrop: Backdrop,
     modifier: Modifier,
+    placeholder: String = stringResource(R.string.title_search),
 ) {
     val colors = LocalGlassColors.current
     val reveal = { ((widthProgress() - 0.82f) / 0.18f).coerceIn(0f, 1f) }
@@ -306,7 +298,7 @@ private fun SearchCapsule(
             onSearch = submitKeyword,
             onCancel = cancelSearch,
             cancelLabel = stringResource(R.string.button_cancel),
-            placeholder = stringResource(R.string.title_search),
+            placeholder = placeholder,
             modifier = Modifier.fillMaxWidth().graphicsLayer { alpha = reveal() },
             backdrop = searchBackdrop,
             focusRequester = focusRequester,
@@ -349,5 +341,18 @@ private fun SearchFilters(selected: Int, sort: Int, onSelect: (Int) -> Unit, onS
                 }
             }
         }
+    }
+}
+
+
+internal fun Modifier.searchBottomFade(background: Color) = drawWithCache {
+    val start = (size.height - 92.dp.toPx()).coerceAtLeast(0f)
+    val fade = Brush.verticalGradient(
+        listOf(background.copy(alpha = 0f), background.copy(alpha = 0.82f), background),
+        startY = start, endY = size.height.coerceAtLeast(1f),
+    )
+    onDrawWithContent {
+        drawContent()
+        drawRect(fade)
     }
 }
