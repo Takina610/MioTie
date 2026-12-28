@@ -1,8 +1,6 @@
 package com.huanchengfly.tieba.post.ui.widgets.compose
 
 import android.content.Intent
-import android.content.pm.ActivityInfo
-import android.util.Log
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
@@ -61,7 +59,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.movableContentOf
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -122,7 +123,7 @@ import com.huanchengfly.tieba.post.ui.page.photoview.PhotoViewActivity
 import com.huanchengfly.tieba.post.ui.utils.getPhotoViewData
 import com.huanchengfly.tieba.post.ui.widgets.compose.states.PostSkeletonCard
 import com.huanchengfly.tieba.post.ui.widgets.compose.video.DefaultVideoPlayerController
-import com.huanchengfly.tieba.post.ui.widgets.compose.video.OnFullScreenModeChangedListener
+import com.huanchengfly.tieba.post.ui.widgets.compose.video.FullScreenVideo
 import com.huanchengfly.tieba.post.ui.widgets.compose.video.VideoPlayerSource
 import com.huanchengfly.tieba.post.ui.widgets.compose.video.rememberVideoPlayerController
 import com.huanchengfly.tieba.post.utils.DateTimeUtils
@@ -133,7 +134,6 @@ import com.huanchengfly.tieba.post.utils.StringUtil.getShortNumString
 import com.huanchengfly.tieba.post.utils.appPreferences
 import com.kyant.capsule.ContinuousRoundedRectangle
 import com.kyant.shapes.Capsule
-import com.stoyanvuchev.systemuibarstweaker.rememberSystemUIBarsTweaker
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.max
@@ -1316,62 +1316,48 @@ fun VideoPlayer(
     title: String = "",
 ) {
     val context = LocalContext.current
-    val systemUIBarsTweaker = rememberSystemUIBarsTweaker()
     val videoPlayerController = rememberVideoPlayerController(
         source = VideoPlayerSource.Network(videoUrl),
         thumbnailUrl = thumbnailUrl,
-        fullScreenModeChangedListener = object : OnFullScreenModeChangedListener {
-            override fun onFullScreenModeChanged(isFullScreen: Boolean) {
-                Log.i("VideoPlayer", "onFullScreenModeChanged $isFullScreen")
-                systemUIBarsTweaker.tweakStatusBarVisibility(!isFullScreen)
-                systemUIBarsTweaker.tweakNavigationBarVisibility(!isFullScreen)
-                if (isFullScreen) {
-                    context.findActivity()?.requestedOrientation =
-                        ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
-                } else {
-                    context.findActivity()?.requestedOrientation =
-                        ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-                }
-            }
-        }
+        fullScreenEnabled = true
     )
     val fullScreen by (videoPlayerController as DefaultVideoPlayerController).collect { isFullScreen }
-    val videoPlayerContent =
-        movableContentOf { isFullScreen: Boolean, playerModifier: Modifier ->
-            com.huanchengfly.tieba.post.ui.widgets.compose.video.VideoPlayer(
-                videoPlayerController = videoPlayerController,
-                modifier = playerModifier,
-                backgroundColor = if (isFullScreen) Color.Black else Color.Transparent
-            )
+    val owner = LocalLifecycleOwner.current
+    val activePage = LocalShouldLoad.current && !LocalPagerMoving.current
+    DisposableEffect(owner, videoPlayerController, activePage) {
+        if (!activePage) videoPlayerController.suspendPlayback()
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> if (activePage) videoPlayerController.initialize()
+                Lifecycle.Event.ON_PAUSE -> videoPlayerController.suspendPlayback()
+                else -> Unit
+            }
         }
-
+        owner.lifecycle.addObserver(observer)
+        onDispose {
+            owner.lifecycle.removeObserver(observer)
+        }
+    }
+    // A navigation entry can stop before its exit animation finishes. Keep the
+    // paused frame until disposal instead of tearing down the surface mid-animation.
+    val host = remember(context) { context.findActivity() as? LifecycleOwner }
+    DisposableEffect(host, videoPlayerController) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP) videoPlayerController.release()
+        }
+        host?.lifecycle?.addObserver(observer)
+        onDispose {
+            host?.lifecycle?.removeObserver(observer)
+            videoPlayerController.release()
+        }
+    }
     if (fullScreen) {
-        Spacer(
-            modifier = modifier
-        )
-        FullScreen {
-            DisposableEffect(
-                videoPlayerContent(
-                    true,
-                    Modifier.fillMaxSize()
-                )
-            ) {
-                onDispose {
-                    videoPlayerController.release()
-                }
-            }
-        }
+        Spacer(modifier)
+        FullScreenVideo(videoPlayerController)
     } else {
-        DisposableEffect(
-            videoPlayerContent(
-                false,
-                modifier
-            )
-        ) {
-            onDispose {
-                videoPlayerController.release()
-            }
-        }
+        com.huanchengfly.tieba.post.ui.widgets.compose.video.VideoPlayer(
+            videoPlayerController, modifier, backgroundColor = Color.Transparent
+        )
     }
 }
 

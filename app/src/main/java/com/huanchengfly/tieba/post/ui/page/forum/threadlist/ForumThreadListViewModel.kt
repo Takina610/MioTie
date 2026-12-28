@@ -395,7 +395,7 @@ sealed interface ForumThreadListPartialChange : PartialChange<ForumThreadListUiS
 }
 
 data class ForumThreadListUiState(
-    val isRefreshing: Boolean = false,
+    val isRefreshing: Boolean = true,
     val isLoadingMore: Boolean = false,
     val goodClassifyId: Int? = null,
     val threadList: ImmutableList<ThreadItemData> = persistentListOf(),

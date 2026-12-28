@@ -38,8 +38,6 @@ import androidx.compose.ui.unit.dp
 import com.huanchengfly.tieba.post.R
 import com.huanchengfly.tieba.post.arch.collectPartialAsState
 import com.huanchengfly.tieba.post.arch.pageViewModel
-import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
-import com.huanchengfly.tieba.post.ui.common.theme.compose.pullRefreshIndicator
 import com.huanchengfly.tieba.post.ui.glass.*
 import com.huanchengfly.tieba.post.ui.page.ProvideNavigator
 import com.huanchengfly.tieba.post.ui.page.destinations.ForumPageDestination
@@ -287,8 +285,6 @@ fun ForumSearchPostPage(
                                         refreshing = isRefreshing,
                                         state = pullRefreshState,
                                         modifier = Modifier.align(Alignment.TopCenter),
-                                        backgroundColor = ExtendedTheme.colors.pullRefreshIndicator,
-                                        contentColor = ExtendedTheme.colors.onPrimary,
                                     )
                                 }
                             }

@@ -23,6 +23,7 @@
             app:tint="@color/default_color_accent" />
 
         <com.huanchengfly.tieba.post.ui.widgets.theme.TintProgressBar
+            android:indeterminateDrawable="@drawable/ios_activity_indicator"
             android:id="@+id/audio_play_progress"
             style="?android:attr/progressBarStyleSmallInverse"
             android:layout_width="match_parent"

@@ -1,0 +1,54 @@
+<animated-rotate xmlns:android="http://schemas.android.com/apk/res/android"
+    android:pivotX="50%" android:pivotY="50%">
+    <vector android:width="26dp" android:height="26dp"
+        android:viewportWidth="26" android:viewportHeight="26">
+        <group android:pivotX="13" android:pivotY="13" android:rotation="0">
+            <path android:pathData="M13,2 L13,6" android:strokeColor="#FFFFFF"
+                android:strokeAlpha="1.00" android:strokeWidth="2.3" android:strokeLineCap="round" />
+        </group>
+        <group android:pivotX="13" android:pivotY="13" android:rotation="30">
+            <path android:pathData="M13,2 L13,6" android:strokeColor="#FFFFFF"
+                android:strokeAlpha="0.93" android:strokeWidth="2.3" android:strokeLineCap="round" />
+        </group>
+        <group android:pivotX="13" android:pivotY="13" android:rotation="60">
+            <path android:pathData="M13,2 L13,6" android:strokeColor="#FFFFFF"
+                android:strokeAlpha="0.86" android:strokeWidth="2.3" android:strokeLineCap="round" />
+        </group>
+        <group android:pivotX="13" android:pivotY="13" android:rotation="90">
+            <path android:pathData="M13,2 L13,6" android:strokeColor="#FFFFFF"
+                android:strokeAlpha="0.79" android:strokeWidth="2.3" android:strokeLineCap="round" />
+        </group>
+        <group android:pivotX="13" android:pivotY="13" android:rotation="120">
+            <path android:pathData="M13,2 L13,6" android:strokeColor="#FFFFFF"
+                android:strokeAlpha="0.72" android:strokeWidth="2.3" android:strokeLineCap="round" />
+        </group>
+        <group android:pivotX="13" android:pivotY="13" android:rotation="150">
+            <path android:pathData="M13,2 L13,6" android:strokeColor="#FFFFFF"
+                android:strokeAlpha="0.65" android:strokeWidth="2.3" android:strokeLineCap="round" />
+        </group>
+        <group android:pivotX="13" android:pivotY="13" android:rotation="180">
+            <path android:pathData="M13,2 L13,6" android:strokeColor="#FFFFFF"
+                android:strokeAlpha="0.58" android:strokeWidth="2.3" android:strokeLineCap="round" />
+        </group>
+        <group android:pivotX="13" android:pivotY="13" android:rotation="210">
+            <path android:pathData="M13,2 L13,6" android:strokeColor="#FFFFFF"
+                android:strokeAlpha="0.51" android:strokeWidth="2.3" android:strokeLineCap="round" />
+        </group>
+        <group android:pivotX="13" android:pivotY="13" android:rotation="240">
+            <path android:pathData="M13,2 L13,6" android:strokeColor="#FFFFFF"
+                android:strokeAlpha="0.44" android:strokeWidth="2.3" android:strokeLineCap="round" />
+        </group>
+        <group android:pivotX="13" android:pivotY="13" android:rotation="270">
+            <path android:pathData="M13,2 L13,6" android:strokeColor="#FFFFFF"
+                android:strokeAlpha="0.37" android:strokeWidth="2.3" android:strokeLineCap="round" />
+        </group>
+        <group android:pivotX="13" android:pivotY="13" android:rotation="300">
+            <path android:pathData="M13,2 L13,6" android:strokeColor="#FFFFFF"
+                android:strokeAlpha="0.30" android:strokeWidth="2.3" android:strokeLineCap="round" />
+        </group>
+        <group android:pivotX="13" android:pivotY="13" android:rotation="330">
+            <path android:pathData="M13,2 L13,6" android:strokeColor="#FFFFFF"
+                android:strokeAlpha="0.23" android:strokeWidth="2.3" android:strokeLineCap="round" />
+        </group>
+    </vector>
+</animated-rotate>

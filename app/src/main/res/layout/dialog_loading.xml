@@ -7,6 +7,7 @@
     android:orientation="vertical">
 
     <com.huanchengfly.tieba.post.ui.widgets.theme.TintProgressBar
+        android:indeterminateDrawable="@drawable/ios_activity_indicator"
         android:id="@+id/progressBar"
         style="?android:attr/progressBarStyle"
         android:layout_width="wrap_content"

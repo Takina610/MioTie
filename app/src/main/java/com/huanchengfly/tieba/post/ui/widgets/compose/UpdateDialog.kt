@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.CircularProgressIndicator
+import com.huanchengfly.tieba.post.ui.page.main.explore.FeedSpinner
 import androidx.compose.material.LinearProgressIndicator
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
@@ -155,11 +155,7 @@ private fun CheckingContent() {
             .fillMaxWidth()
             .padding(horizontal = 24.dp)
     ) {
-        CircularProgressIndicator(
-            strokeWidth = 2.dp,
-            color = ExtendedTheme.colors.primary,
-            modifier = Modifier.size(20.dp)
-        )
+        FeedSpinner(20.dp)
         Spacer(modifier = Modifier.width(12.dp))
         Text(
             text = stringResource(id = R.string.tip_update_checking),

@@ -108,7 +108,7 @@ import com.huanchengfly.tieba.post.ui.widgets.compose.LazyLoad
 import com.huanchengfly.tieba.post.ui.widgets.compose.LazyLoadHorizontalPager
 import com.huanchengfly.tieba.post.ui.widgets.compose.LocalIosFeed
 import com.huanchengfly.tieba.post.ui.widgets.compose.NetworkImage
-import com.huanchengfly.tieba.post.ui.widgets.compose.PullToRefreshLayout
+import com.huanchengfly.tieba.post.ui.page.main.explore.FeedRefreshBox
 import com.huanchengfly.tieba.post.ui.widgets.compose.Switch
 import com.huanchengfly.tieba.post.ui.widgets.compose.rememberDialogState
 import com.huanchengfly.tieba.post.ui.widgets.compose.states.StateScreen
@@ -472,7 +472,7 @@ private fun UserProfileContent(
                             refreshing = false
                         }
                     }
-                    PullToRefreshLayout(
+                    FeedRefreshBox(
                         refreshing = refreshing,
                         onRefresh = {
                             scope.emitGlobalEvent(GlobalEvent.Refresh(key = "user_profile"))

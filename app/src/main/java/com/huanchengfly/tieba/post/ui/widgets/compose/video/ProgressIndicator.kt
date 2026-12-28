@@ -33,9 +33,10 @@ fun ProgressIndicator(
             secondaryProgress = secondaryProgress,
             seekerPopup = {
                 PlayerSurface(
+                    onDetach = controller::detachPreview,
                     modifier = Modifier
                         .height(48.dp)
-                        .width(48.dp * videoSize.first / videoSize.second)
+                        .width(48.dp * ((videoSize.first / videoSize.second).takeIf { it.isFinite() && it > 0 } ?: 1f))
                         .background(Color.DarkGray)
                 ) {
                     controller.previewPlayerViewAvailable(it)

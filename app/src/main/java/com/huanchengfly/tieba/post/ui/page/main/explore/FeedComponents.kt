@@ -32,7 +32,7 @@ import com.huanchengfly.tieba.post.ui.glass.LocalGlassColors
 import com.huanchengfly.tieba.post.ui.glass.SfIcon
 import com.huanchengfly.tieba.post.ui.glass.supportsGlasmio
 import com.huanchengfly.tieba.post.ui.widgets.compose.PullRefreshLogoIndicator
-import com.huanchengfly.tieba.post.ui.widgets.compose.states.ThreeDotsLoading
+import com.huanchengfly.tieba.post.ui.widgets.compose.PullSpokes
 import com.kyant.shapes.Capsule
 import io.github.neoruaa.glasmio.scaffold.GlasmioProgressIndicator
 import io.github.neoruaa.glasmio.scaffold.GlasmioPullToRefreshBox
@@ -66,8 +66,6 @@ internal fun FeedRefreshBox(
                 refreshing = refreshing,
                 state = state,
                 modifier = Modifier.align(Alignment.TopCenter).padding(top = LocalFloatingHeaderInset.current),
-                backgroundColor = LocalGlassColors.current.elevatedBackground,
-                contentColor = LocalGlassColors.current.content,
             )
         }
     }
@@ -77,7 +75,7 @@ internal fun FeedRefreshBox(
 internal fun FeedSpinner(size: Dp = 36.dp) {
     val tint = LocalGlassColors.current.secondaryContent
     if (supportsGlasmio) GlasmioProgressIndicator(color = tint, size = size)
-    else ThreeDotsLoading(color = tint, dotSize = size / 4)
+    else PullSpokes(size = size)
 }
 
 @Composable

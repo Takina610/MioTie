@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 val LocalShouldLoad = compositionLocalOf { true }
+internal val LocalPagerMoving = compositionLocalOf { false }
 
 @Composable
 fun LazyLoad(
@@ -106,7 +107,9 @@ fun LazyLoadHorizontalPager(
         ProvideShouldLoad(
             shouldLoad = it == state.currentPage
         ) {
-            pageContent(it)
+            CompositionLocalProvider(LocalPagerMoving provides (LocalPagerMoving.current || state.isScrollInProgress)) {
+                pageContent(it)
+            }
         }
     }
 }

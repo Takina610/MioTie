@@ -1,7 +1,6 @@
 package com.huanchengfly.tieba.post.ui.page.forum.generaltablist
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -20,9 +19,8 @@ import androidx.compose.material.ExperimentalMaterialApi
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.SnackbarResult
 import androidx.compose.material.Text
-import androidx.compose.material.pullrefresh.pullRefresh
-import androidx.compose.material.pullrefresh.rememberPullRefreshState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
@@ -43,8 +41,6 @@ import com.huanchengfly.tieba.post.arch.collectPartialAsState
 import com.huanchengfly.tieba.post.arch.onEvent
 import com.huanchengfly.tieba.post.arch.onGlobalEvent
 import com.huanchengfly.tieba.post.arch.pageViewModel
-import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
-import com.huanchengfly.tieba.post.ui.common.theme.compose.pullRefreshIndicator
 import com.huanchengfly.tieba.post.ui.common.windowsizeclass.WindowWidthSizeClass
 import com.huanchengfly.tieba.post.ui.glass.LocalFloatingHeaderInset
 import com.huanchengfly.tieba.post.ui.models.ThreadItemData
@@ -59,7 +55,7 @@ import com.huanchengfly.tieba.post.ui.widgets.compose.LazyLoad
 import com.huanchengfly.tieba.post.ui.widgets.compose.LoadMoreLayout
 import com.huanchengfly.tieba.post.ui.widgets.compose.LocalSnackbarHostState
 import com.huanchengfly.tieba.post.ui.widgets.compose.MyLazyColumn
-import com.huanchengfly.tieba.post.ui.widgets.compose.PullRefreshLogoIndicator
+import com.huanchengfly.tieba.post.ui.page.main.explore.FeedRefreshBox
 import com.huanchengfly.tieba.post.ui.widgets.compose.debounceClickable
 import com.huanchengfly.tieba.post.ui.widgets.compose.states.FeedSkeleton
 import kotlinx.collections.immutable.ImmutableList
@@ -69,7 +65,6 @@ import kotlinx.coroutines.launch
 @OptIn(ExperimentalMaterialApi::class)
 @Composable
 fun GeneralTabListPage(
-    filters: @Composable () -> Unit,
     forumId: Long,
     forumName: String,
     navTabInfo: FrsTabInfo,
@@ -93,10 +88,8 @@ fun GeneralTabListPage(
         viewModel.initialized = true
     }
 
-    val isRefreshing by viewModel.uiState.collectPartialAsState(
-        prop1 = GeneralTabListUiState::isRefreshing,
-        initial = false
-    )
+    val listState by viewModel.uiState.collectAsState()
+    val isRefreshing = listState.isRefreshing
     val isLoadingMore by viewModel.uiState.collectPartialAsState(
         prop1 = GeneralTabListUiState::isLoadingMore,
         initial = false
@@ -109,10 +102,7 @@ fun GeneralTabListPage(
         prop1 = GeneralTabListUiState::currentPage,
         initial = 1
     )
-    val threadList by viewModel.uiState.collectPartialAsState(
-        prop1 = GeneralTabListUiState::threadList,
-        initial = persistentListOf()
-    )
+    val threadList = listState.threadList
     val sortType by viewModel.uiState.collectPartialAsState(
         prop1 = GeneralTabListUiState::sortType,
         initial = -1
@@ -153,8 +143,8 @@ fun GeneralTabListPage(
         }
     }
 
-    val pullRefreshState = rememberPullRefreshState(
-        refreshing = isRefreshing,
+    FeedRefreshBox(
+        refreshing = isRefreshing && threadList.isNotEmpty(),
         onRefresh = {
             viewModel.send(
                 GeneralTabListUiIntent.Refresh(
@@ -165,11 +155,6 @@ fun GeneralTabListPage(
                 )
             )
         }
-    )
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .pullRefresh(pullRefreshState)
     ) {
         LoadMoreLayout(
             isLoading = isLoadingMore,
@@ -191,7 +176,6 @@ fun GeneralTabListPage(
             modifier = Modifier.fillMaxSize()
         ) {
             ThreadList(
-                filters = filters,
                 loading = isRefreshing && threadList.isEmpty(),
                 hasCategories = navTabInfo.sub_tab_list.isNotEmpty(),
                 categories = {
@@ -246,14 +230,6 @@ fun GeneralTabListPage(
                 }
             )
         }
-
-        PullRefreshLogoIndicator(
-            refreshing = isRefreshing,
-            state = pullRefreshState,
-            modifier = Modifier.align(Alignment.TopCenter).padding(top = LocalFloatingHeaderInset.current),
-            backgroundColor = ExtendedTheme.colors.pullRefreshIndicator,
-            contentColor = ExtendedTheme.colors.onPrimary,
-        )
     }
 }
 
@@ -290,7 +266,6 @@ private fun TopThreadItem(
 
 @Composable
 private fun ThreadList(
-    filters: @Composable () -> Unit,
     categories: @Composable () -> Unit,
     hasCategories: Boolean,
     loading: Boolean,
@@ -316,7 +291,6 @@ private fun ThreadList(
         ),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        item(key = "forum-filters") { filters() }
         if (hasCategories) item(key = "forum-categories") { categories() }
         if (loading) {
             item(key = "forum-loading") {

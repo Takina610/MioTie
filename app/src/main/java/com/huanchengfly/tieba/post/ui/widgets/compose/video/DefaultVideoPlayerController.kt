@@ -34,30 +34,17 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicBoolean
 
-interface OnFullScreenModeChangedListener {
-    fun onFullScreenModeChanged(isFullScreen: Boolean)
-}
-
 internal class DefaultVideoPlayerController(
     private val context: Context,
     private val initialState: VideoPlayerState,
     private val coroutineScope: CoroutineScope,
-    private val fullScreenModeChangedListener: OnFullScreenModeChangedListener? = null
+    private val fullScreenEnabled: Boolean = false
 ) : VideoPlayerController {
     private val released = AtomicBoolean(false)
 
     private val _state = MutableStateFlow(initialState)
     override val state: StateFlow<VideoPlayerState>
         get() = _state.asStateFlow()
-
-    /**
-     * Some properties in initial state are not applicable until player is ready.
-     * These are kept in this container. Once the player is ready for the first time,
-     * they are applied and removed.
-     */
-    private var initialStateRunner: (() -> Unit)? = {
-        exoPlayer.seekTo(initialState.currentPosition)
-    }
 
     fun <T> currentState(filter: (VideoPlayerState) -> T): T {
         return filter(_state.value)
@@ -71,7 +58,7 @@ internal class DefaultVideoPlayerController(
     @SuppressLint("StateFlowValueCalledInComposition")
     @Composable
     fun <T> collect(filter: VideoPlayerState.() -> T): State<T> {
-        return remember(filter) {
+        return remember(this, filter) {
             _state.map { it.filter() }
         }.collectAsState(
             initial = _state.value.filter()
@@ -93,26 +80,25 @@ internal class DefaultVideoPlayerController(
     private val playerListener = object : Player.Listener {
         @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
         override fun onPlaybackStateChanged(playbackState: Int) {
-            if (PlaybackState.of(playbackState) == PlaybackState.READY) {
-                initialStateRunner = initialStateRunner?.let {
-                    it.invoke()
-                    null
-                }
-
-                updateDurationAndPositionJob?.cancel()
-                updateDurationAndPositionJob = coroutineScope.launch {
-                    while (this.isActive && !released.get()) {
-                        updateDurationAndPosition()
-                        delay(250)
-                    }
-                }
-            }
-
+            if (playbackState == STATE_ENDED) showControls(autoHide = false)
             _state.set {
                 copy(
                     playbackState = PlaybackState.of(playbackState),
                     startedPlay = playbackState != STATE_IDLE
                 )
+            }
+        }
+
+        override fun onIsPlayingChanged(isPlaying: Boolean) {
+            updateDurationAndPositionJob?.cancel()
+            updateDurationAndPosition()
+            if (isPlaying) {
+                updateDurationAndPositionJob = coroutineScope.launch {
+                    while (isActive && !released.get()) {
+                        delay(250)
+                        updateDurationAndPosition()
+                    }
+                }
             }
         }
 
@@ -144,7 +130,7 @@ internal class DefaultVideoPlayerController(
     private fun createExoPlayer() = ExoPlayer.Builder(context)
         .build()
         .apply {
-            playWhenReady = initialState.isPlaying
+            playWhenReady = _state.value.isPlaying
             addListener(playerListener)
         }
 
@@ -169,38 +155,35 @@ internal class DefaultVideoPlayerController(
     private val previewSeekDebouncer = FlowDebouncer<Long>(200L)
 
     init {
-        exoPlayer.playWhenReady = initialState.isPlaying
-
         coroutineScope.launch {
             previewSeekDebouncer.collect { position ->
-                previewExoPlayer.seekTo(position)
+                _previewExoPlayer?.seekTo(position)
             }
         }
     }
 
-    fun initialize() {
-        Log.i("VideoPlayerController", "$this initialize")
-        val currentState = _state.value
-        exoPlayer.playWhenReady = currentState.isPlaying
-        initialStateRunner = {
-            exoPlayer.seekTo(currentState.currentPosition)
+    private var resumePlayback = false
+
+    fun suspendPlayback() {
+        val player = _exoPlayer ?: return
+        if (player.playWhenReady) {
+            resumePlayback = player.playbackState != STATE_ENDED
+            player.pause()
         }
-        if (this::source.isInitialized) {
-            setSource(source)
-        }
-        if (playerView != null) {
-            playerViewAvailable(playerView!!)
-        }
-        released.set(false)
     }
 
-    /**
-     * A flag to indicate whether source is already set and waiting for
-     * playerView to become available.
-     */
-    private val waitPlayerViewToPrepare = AtomicBoolean(false)
+    fun initialize() {
+        if (released.compareAndSet(true, false)) {
+            playerView?.let { playerViewAvailable(it) }
+        }
+        if (resumePlayback) {
+            resumePlayback = false
+            _exoPlayer?.play()
+        }
+    }
 
     override fun play() {
+        if (released.get()) return
         _state.set { copy(startedPlay = true) }
         if (exoPlayer.playbackState == STATE_ENDED) {
             exoPlayer.seekTo(0)
@@ -251,11 +234,7 @@ internal class DefaultVideoPlayerController(
 
     override fun setSource(source: VideoPlayerSource) {
         this.source = source
-        if (playerView == null) {
-            waitPlayerViewToPrepare.set(true)
-        } else {
-            prepare()
-        }
+        if (playerView != null && !released.get()) prepare()
     }
 
     fun enableGestures(isEnabled: Boolean) {
@@ -318,48 +297,47 @@ internal class DefaultVideoPlayerController(
     }
 
     @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
-    private fun prepare() {
-        fun createVideoSource(): MediaSource {
-            val dataSourceFactory: DataSource.Factory = DefaultDataSource.Factory(context)
+    private fun createVideoSource(): MediaSource {
+        val dataSourceFactory: DataSource.Factory = DefaultDataSource.Factory(context)
 
-            return when (val source = source) {
-                is VideoPlayerSource.Raw -> {
-                    ProgressiveMediaSource.Factory(dataSourceFactory)
-                        .createMediaSource(
-                            MediaItem.fromUri(
-                                RawResourceDataSource.buildRawResourceUri(
-                                    source.resId
-                                )
-                            )
-                        )
-                }
-
-                is VideoPlayerSource.Network -> {
-                    ProgressiveMediaSource.Factory(dataSourceFactory)
-                        .createMediaSource(MediaItem.fromUri(source.url))
-                }
-            }
+        val uri = when (val media = source) {
+            is VideoPlayerSource.Raw -> RawResourceDataSource.buildRawResourceUri(media.resId)
+            is VideoPlayerSource.Network -> android.net.Uri.parse(media.url)
         }
+        return ProgressiveMediaSource.Factory(dataSourceFactory)
+            .createMediaSource(MediaItem.fromUri(uri))
+    }
 
-        exoPlayer.setMediaSource(createVideoSource())
-        previewExoPlayer.setMediaSource(createVideoSource())
-
+    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+    private fun prepare() {
+        exoPlayer.setMediaSource(createVideoSource(), _state.value.currentPosition)
         exoPlayer.prepare()
+    }
+
+    fun playerViewAvailable(view: PlayerView) {
+        playerView = view
+        if (released.get() || view.player === exoPlayer) return
+        view.player = exoPlayer
+        view.setBackgroundColor(videoPlayerBackgroundColor)
+        if (exoPlayer.mediaItemCount == 0 && this::source.isInitialized) prepare()
+    }
+
+    fun detachPlayer(view: PlayerView) {
+        view.player = null
+        if (playerView === view) playerView = null
+    }
+
+    fun previewPlayerViewAvailable(view: PlayerView) {
+        if (released.get() || view.player === previewExoPlayer) return
+        view.player = previewExoPlayer
+        previewExoPlayer.setMediaSource(createVideoSource())
         previewExoPlayer.prepare()
     }
 
-    fun playerViewAvailable(playerView: PlayerView) {
-        this.playerView = playerView
-        playerView.player = exoPlayer
-        playerView.setBackgroundColor(videoPlayerBackgroundColor)
-
-        if (waitPlayerViewToPrepare.compareAndSet(true, false)) {
-            prepare()
-        }
-    }
-
-    fun previewPlayerViewAvailable(playerView: PlayerView) {
-        playerView.player = previewExoPlayer
+    fun detachPreview(view: PlayerView) {
+        view.player = null
+        _previewExoPlayer?.release()
+        _previewExoPlayer = null
     }
 
     fun previewSeekTo(position: Long) {
@@ -373,12 +351,11 @@ internal class DefaultVideoPlayerController(
     }
 
     override fun reset() {
-        exoPlayer.stop()
-        previewExoPlayer.stop()
+        _exoPlayer?.stop()
+        _previewExoPlayer?.stop()
     }
 
     override fun release() {
-        Log.i("VideoPlayerController", "$this is release. is released $released")
         if (released.compareAndSet(false, true)) {
             // 这两个轮询协程原本会活到作用域结束：释放后仍每 250ms 读一次播放器，
             // 并通过懒加载 getter 把已释放的 ExoPlayer 重新建出来。
@@ -386,20 +363,25 @@ internal class DefaultVideoPlayerController(
             updateDurationAndPositionJob = null
             autoHideControllerJob?.cancel()
             autoHideControllerJob = null
-            exoPlayer.release()
-            previewExoPlayer.release()
+            _exoPlayer?.let { player ->
+                val position = if (player.playbackState == STATE_ENDED) 0L else player.currentPosition
+                _state.set { copy(currentPosition = position) }
+                player.removeListener(playerListener)
+                playerView?.player = null
+                player.release()
+            }
+            _previewExoPlayer?.release()
             _exoPlayer = null
             _previewExoPlayer = null
         }
     }
 
     override fun supportFullScreen(): Boolean {
-        return fullScreenModeChangedListener != null
+        return fullScreenEnabled
     }
 
     override fun toggleFullScreen() {
-        require(fullScreenModeChangedListener != null) { "Full screen mode is not supported" }
-        fullScreenModeChangedListener.onFullScreenModeChanged(!currentState { it.isFullScreen })
+        require(fullScreenEnabled) { "Full screen mode is not supported" }
         _state.set { copy(isFullScreen = !isFullScreen) }
     }
 }

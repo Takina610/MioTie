@@ -92,7 +92,7 @@ import com.huanchengfly.tieba.post.api.models.protos.plainText
 import com.huanchengfly.tieba.post.api.retrofit.exception.getErrorMessage
 import com.huanchengfly.tieba.post.arch.GlobalEvent
 import com.huanchengfly.tieba.post.arch.ImmutableHolder
-import com.huanchengfly.tieba.post.arch.collectPartialAsState
+import androidx.compose.runtime.collectAsState
 import com.huanchengfly.tieba.post.arch.onEvent
 import com.huanchengfly.tieba.post.arch.onGlobalEvent
 import com.huanchengfly.tieba.post.arch.pageViewModel
@@ -106,7 +106,6 @@ import com.huanchengfly.tieba.post.ui.common.PbContentText
 import com.huanchengfly.tieba.post.ui.common.PicContentRender
 import com.huanchengfly.tieba.post.ui.common.PicWaterfallContentRender
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
-import com.huanchengfly.tieba.post.ui.common.theme.compose.pullRefreshIndicator
 import com.huanchengfly.tieba.post.ui.glass.GlassSurface
 import com.huanchengfly.tieba.post.ui.glass.IosSegmentedControl
 import com.huanchengfly.tieba.post.ui.glass.IosToastHost
@@ -345,90 +344,29 @@ fun AnimatedVisibilityScope.ThreadPage(
         viewModel.initialized = true
     }
     val scaffoldState = rememberScaffoldState()
-    val data by viewModel.uiState.collectPartialAsState(
-        prop1 = ThreadUiState::data,
-        initial = persistentListOf()
-    )
-    val author by viewModel.uiState.collectPartialAsState(
-        prop1 = ThreadUiState::author,
-        initial = null
-    )
-    val thread by viewModel.uiState.collectPartialAsState(
-        prop1 = ThreadUiState::threadInfo,
-        initial = null
-    )
-    val firstPost by viewModel.uiState.collectPartialAsState(
-        prop1 = ThreadUiState::firstPost,
-        initial = null
-    )
-    val forum by viewModel.uiState.collectPartialAsState(
-        prop1 = ThreadUiState::forum,
-        initial = null
-    )
-    val user by viewModel.uiState.collectPartialAsState(
-        prop1 = ThreadUiState::user,
-        initial = wrapImmutable(User())
-    )
-    val anti by viewModel.uiState.collectPartialAsState(
-        prop1 = ThreadUiState::anti,
-        initial = null
-    )
-    val firstPostContentRenders by viewModel.uiState.collectPartialAsState(
-        prop1 = ThreadUiState::firstPostContentRenders,
-        initial = persistentListOf()
-    )
-    val isRefreshing by viewModel.uiState.collectPartialAsState(
-        prop1 = ThreadUiState::isRefreshing,
-        initial = false
-    )
-    val isLoadingMore by viewModel.uiState.collectPartialAsState(
-        prop1 = ThreadUiState::isLoadingMore,
-        initial = false
-    )
-    val isError by viewModel.uiState.collectPartialAsState(
-        prop1 = ThreadUiState::isError,
-        initial = false
-    )
-    val error by viewModel.uiState.collectPartialAsState(
-        prop1 = ThreadUiState::error,
-        initial = null
-    )
-    val hasMore by viewModel.uiState.collectPartialAsState(
-        prop1 = ThreadUiState::hasMore,
-        initial = true
-    )
-    val nextPagePostId by viewModel.uiState.collectPartialAsState(
-        prop1 = ThreadUiState::nextPagePostId,
-        initial = 0L
-    )
-    val hasPrevious by viewModel.uiState.collectPartialAsState(
-        prop1 = ThreadUiState::hasPrevious,
-        initial = true
-    )
-    val currentPageMax by viewModel.uiState.collectPartialAsState(
-        prop1 = ThreadUiState::currentPageMax,
-        initial = 0
-    )
-    val totalPage by viewModel.uiState.collectPartialAsState(
-        prop1 = ThreadUiState::totalPage,
-        initial = 0
-    )
-    val isSeeLz by viewModel.uiState.collectPartialAsState(
-        prop1 = ThreadUiState::seeLz,
-        initial = seeLz
-    )
-    val curSortType by viewModel.uiState.collectPartialAsState(
-        prop1 = ThreadUiState::sortType,
-        initial = sortType
-    )
-    val isImmersiveMode by viewModel.uiState.collectPartialAsState(
-        prop1 = ThreadUiState::isImmersiveMode,
-        initial = false
-    )
-    val latestPosts by viewModel.uiState.collectPartialAsState(
-        prop1 = ThreadUiState::latestPosts,
-        initial = persistentListOf()
-    )
+    // Keep callbacks live while applying each response as one consistent frame.
+    val threadState = viewModel.uiState.collectAsState()
+    val data by remember(threadState) { derivedStateOf { threadState.value.data } }
+    val author by remember(threadState) { derivedStateOf { threadState.value.author } }
+    val thread by remember(threadState) { derivedStateOf { threadState.value.threadInfo } }
+    val firstPost by remember(threadState) { derivedStateOf { threadState.value.firstPost } }
+    val forum by remember(threadState) { derivedStateOf { threadState.value.forum } }
+    val user by remember(threadState) { derivedStateOf { threadState.value.user } }
+    val anti by remember(threadState) { derivedStateOf { threadState.value.anti } }
+    val firstPostContentRenders by remember(threadState) { derivedStateOf { threadState.value.firstPostContentRenders } }
+    val isRefreshing by remember(threadState) { derivedStateOf { threadState.value.isRefreshing } }
+    val isLoadingMore by remember(threadState) { derivedStateOf { threadState.value.isLoadingMore } }
+    val isError by remember(threadState) { derivedStateOf { threadState.value.isError } }
+    val error by remember(threadState) { derivedStateOf { threadState.value.error } }
+    val hasMore by remember(threadState) { derivedStateOf { threadState.value.hasMore } }
+    val nextPagePostId by remember(threadState) { derivedStateOf { threadState.value.nextPagePostId } }
+    val hasPrevious by remember(threadState) { derivedStateOf { threadState.value.hasPrevious } }
+    val currentPageMax by remember(threadState) { derivedStateOf { threadState.value.currentPageMax } }
+    val totalPage by remember(threadState) { derivedStateOf { threadState.value.totalPage } }
+    val isSeeLz by remember(threadState) { derivedStateOf { threadState.value.seeLz } }
+    val curSortType by remember(threadState) { derivedStateOf { threadState.value.sortType } }
+    val isImmersiveMode by remember(threadState) { derivedStateOf { threadState.value.isImmersiveMode } }
+    val latestPosts by remember(threadState) { derivedStateOf { threadState.value.latestPosts } }
 
     val isEmpty by remember {
         derivedStateOf { data.isEmpty() && firstPost == null }
@@ -1445,8 +1383,6 @@ fun AnimatedVisibilityScope.ThreadPage(
                                 refreshing = isRefreshing,
                                 state = pullRefreshState,
                                 modifier = Modifier.align(Alignment.TopCenter).padding(top = topInset),
-                                backgroundColor = ExtendedTheme.colors.pullRefreshIndicator,
-                                contentColor = ExtendedTheme.colors.onPrimary,
                             )
                         }
                     }

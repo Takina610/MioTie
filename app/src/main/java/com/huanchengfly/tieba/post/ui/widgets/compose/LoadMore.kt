@@ -1,24 +1,13 @@
 package com.huanchengfly.tieba.post.ui.widgets.compose
 
-import androidx.compose.animation.animateContentSize
+import com.huanchengfly.tieba.post.ui.page.main.explore.FeedLoadMore
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.CircularProgressIndicator
 import androidx.compose.material.ExperimentalMaterialApi
 import androidx.compose.material.FractionalThreshold
-import androidx.compose.material.Surface
-import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -38,14 +27,10 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
-import com.huanchengfly.tieba.post.R
-import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
-import com.huanchengfly.tieba.post.ui.common.theme.compose.loadMoreIndicator
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -66,11 +51,7 @@ fun LoadMoreLayout(
     enableLoadMore: Boolean = true,
     loadEnd: Boolean = false,
     indicator: @Composable (Boolean, Boolean, Boolean) -> Unit = { loading, end, willLoad ->
-        DefaultIndicator(
-            isLoading = loading,
-            loadEnd = end,
-            willLoad = willLoad
-        )
+        FeedLoadMore(loading, end, willLoad)
     },
     lazyListState: LazyListState? = null,
     isEmpty: Boolean = lazyListState?.layoutInfo?.totalItemsCount == 0,
@@ -189,49 +170,6 @@ fun LoadMoreLayout(
         ) {
             if (enableLoadMore && swipeableState.offset.value != loadDistance) {
                 indicator(isLoading, loadEnd, swipeableState.targetValue)
-            }
-        }
-    }
-}
-
-@Composable
-fun DefaultIndicator(
-    isLoading: Boolean,
-    loadEnd: Boolean,
-    willLoad: Boolean,
-    loadingText: String = stringResource(id = R.string.text_loading),
-    loadEndText: String = stringResource(id = R.string.no_more),
-    pullToLoadText: String = stringResource(id = R.string.pull_to_load),
-    releaseToLoadText: String = stringResource(id = R.string.release_to_load),
-) {
-    Surface(
-        elevation = 8.dp,
-        shape = RoundedCornerShape(100),
-        color = ExtendedTheme.colors.loadMoreIndicator,
-        contentColor = ExtendedTheme.colors.text
-    ) {
-        Row(
-            modifier = Modifier
-                .height(IntrinsicSize.Min)
-                .padding(10.dp)
-                .animateContentSize(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (isLoading) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(24.dp),
-                    strokeWidth = 3.dp,
-                    color = ExtendedTheme.colors.primary
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(text = loadingText, modifier = Modifier.padding(horizontal = 8.dp))
-            } else if (loadEnd) {
-                Text(text = loadEndText, modifier = Modifier.padding(horizontal = 8.dp))
-            } else {
-                Text(
-                    text = if (willLoad) releaseToLoadText else pullToLoadText,
-                    modifier = Modifier.padding(horizontal = 8.dp)
-                )
             }
         }
     }

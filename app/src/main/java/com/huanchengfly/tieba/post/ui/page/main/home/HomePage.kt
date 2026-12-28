@@ -410,8 +410,6 @@ fun HomePage(
                     modifier = Modifier
                         .align(Alignment.TopCenter)
                         .padding(top = contentPadding.calculateTopPadding()),
-                    backgroundColor = LocalGlassColors.current.elevatedBackground,
-                    contentColor = LocalGlassColors.current.content,
                 )
             }
         }

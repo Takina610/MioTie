@@ -8,7 +8,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material.CircularProgressIndicator
+import com.huanchengfly.tieba.post.ui.page.main.explore.FeedSpinner
+import androidx.compose.ui.unit.dp
 import androidx.compose.material.IconButton
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Pause
@@ -114,7 +115,7 @@ fun PlayPauseButton(modifier: Modifier = Modifier) {
                 }
 
                 PlaybackState.BUFFERING -> {
-                    CircularProgressIndicator()
+                    FeedSpinner(36.dp)
                 }
 
                 else -> {

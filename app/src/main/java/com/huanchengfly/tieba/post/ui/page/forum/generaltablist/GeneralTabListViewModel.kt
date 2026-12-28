@@ -344,7 +344,7 @@ sealed interface GeneralTabListPartialChange : PartialChange<GeneralTabListUiSta
 }
 
 data class GeneralTabListUiState(
-    val isRefreshing: Boolean = false,
+    val isRefreshing: Boolean = true,
     val isLoadingMore: Boolean = false,
     val threadList: ImmutableList<ThreadItemData> = persistentListOf(),
     val currentPage: Int = 1,

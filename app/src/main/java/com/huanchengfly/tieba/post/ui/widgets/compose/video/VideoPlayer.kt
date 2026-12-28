@@ -1,7 +1,5 @@
 package com.huanchengfly.tieba.post.ui.widgets.compose.video
 
-import android.util.Log
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -28,8 +26,7 @@ import androidx.compose.material.icons.rounded.FullscreenExit
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
@@ -59,21 +56,27 @@ internal val LocalVideoPlayerController =
 fun rememberVideoPlayerController(
     source: VideoPlayerSource? = null,
     thumbnailUrl: String? = null,
-    fullScreenModeChangedListener: OnFullScreenModeChangedListener? = null,
+    fullScreenEnabled: Boolean = false,
     playWhenReady: Boolean = false,
 ): VideoPlayerController {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
 
     return rememberSaveable(
-        context, coroutineScope,
+        context, coroutineScope, source,
         saver = object : Saver<DefaultVideoPlayerController, VideoPlayerState> {
             override fun restore(value: VideoPlayerState): DefaultVideoPlayerController {
                 return DefaultVideoPlayerController(
                     context = context,
-                    initialState = value.copy(isPlaying = playWhenReady),
+                    // A restored feed item must not start decoding during a back transition.
+                    initialState = VideoPlayerState(
+                        thumbnailUrl = thumbnailUrl,
+                        currentPosition = value.currentPosition,
+                        startedPlay = playWhenReady,
+                        isPlaying = playWhenReady,
+                    ),
                     coroutineScope = coroutineScope,
-                    fullScreenModeChangedListener = fullScreenModeChangedListener
+                    fullScreenEnabled = fullScreenEnabled
                 ).apply {
                     source?.let { setSource(it) }
                 }
@@ -88,10 +91,11 @@ fun rememberVideoPlayerController(
                 context = context,
                 initialState = VideoPlayerState(
                     thumbnailUrl = thumbnailUrl,
+                    startedPlay = playWhenReady,
                     isPlaying = playWhenReady
                 ),
                 coroutineScope = coroutineScope,
-                fullScreenModeChangedListener = fullScreenModeChangedListener
+                fullScreenEnabled = fullScreenEnabled
             ).apply {
                 source?.let { setSource(it) }
             }
@@ -112,35 +116,17 @@ fun VideoPlayer(
     }
 
     SideEffect {
-        videoPlayerController.videoPlayerBackgroundColor = backgroundColor.value.toInt()
+        videoPlayerController.videoPlayerBackgroundColor = backgroundColor.toArgb()
         videoPlayerController.enableControls(controlsEnabled)
         videoPlayerController.enableGestures(gesturesEnabled)
     }
 
-//    DisposableEffect(Unit) {
-//        videoPlayerController.initialize()
-//        onDispose {
-//            videoPlayerController.release()
-//        }
-//    }
-    LaunchedEffect(Unit) { videoPlayerController.initialize() }
     CompositionLocalProvider(
         LocalContentColor provides Color.White,
         LocalVideoPlayerController provides videoPlayerController
     ) {
         val startedPlay by videoPlayerController.collect { startedPlay || playbackState != PlaybackState.IDLE }
         val aspectRatio by videoPlayerController.collect { videoSize.first / videoSize.second }
-        val supportFullScreen =
-            remember(videoPlayerController) { videoPlayerController.supportFullScreen() }
-
-        if (supportFullScreen) {
-            val isFullScreen by videoPlayerController.collect { isFullScreen }
-
-            BackHandler(enabled = isFullScreen) {
-                Log.i("VideoPlayer", "handleBackPress")
-                videoPlayerController.toggleFullScreen()
-            }
-        }
 
         Box(
             modifier = Modifier
@@ -150,13 +136,26 @@ fun VideoPlayer(
         ) {
             if (startedPlay) {
                 PlayerSurface(
+                    onDetach = videoPlayerController::detachPlayer,
                     modifier = Modifier
-                        .aspectRatio(aspectRatio.takeUnless { it.isNaN() || it == 0f } ?: 2f)
+                        .aspectRatio(aspectRatio.takeUnless { !it.isFinite() || it <= 0f } ?: 2f)
                         .align(Alignment.Center)
                 ) {
                     videoPlayerController.playerViewAvailable(it)
                 }
 
+                // A new TextureView cannot receive the last frame after decoding has ended.
+                val poster by videoPlayerController.collect {
+                    thumbnailUrl.takeIf { playbackState == PlaybackState.ENDED }
+                }
+                poster?.let {
+                    AsyncImage(
+                        imageUri = it,
+                        contentDescription = null,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Fit
+                    )
+                }
                 MediaController()
             } else {
                 val thumbnailUrl by videoPlayerController.collect { thumbnailUrl }

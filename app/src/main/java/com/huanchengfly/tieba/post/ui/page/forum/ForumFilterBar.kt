@@ -17,7 +17,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -72,12 +71,8 @@ internal fun ForumFilterBar(
         // The track stays in the viewport. Only labels and the selection move.
         val viewport = maxWidth - 4.dp
         val tabWidth = minWidth.coerceAtMost(viewport)
-        val center = with(density) {
-            (tabWidth * selected - (viewport - tabWidth) / 2).roundToPx()
-                .coerceIn(0, (tabWidth * labels.size - viewport).roundToPx().coerceAtLeast(0))
-        }
-        val scroll = rememberScrollState(initial = center)
-        LaunchedEffect(center, selected) { scroll.animateScrollTo(center) }
+        // Keep the strip where the user dragged it when a tab is selected.
+        val scroll = rememberScrollState()
         val indicator by animateDpAsState(tabWidth * selected, label = "forum selection")
         Box(
             Modifier.fillMaxWidth().height(36.dp)

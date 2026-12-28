@@ -31,6 +31,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
+import com.huanchengfly.tieba.post.ui.glass.LocalFloatingHeaderInset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.huanchengfly.tieba.post.R
@@ -65,6 +67,7 @@ internal fun ForumHomeLayout(
     onFollowOrSign: () -> Unit,
     onSendToDesktop: () -> Unit,
     onUnfollow: () -> Unit,
+    filters: @Composable () -> Unit,
     threads: @Composable () -> Unit,
 ) {
     val navigator = LocalNavigator.current
@@ -102,13 +105,13 @@ internal fun ForumHomeLayout(
                 header.updateRanges((coverHeight - profileHeight).toPx(), (profileHeight - toolbar).toPx())
             }
         }
+        val cover = (1f - header.position).coerceIn(0f, 1f)
+        val collapse = (header.position - 1f).coerceIn(0f, 1f)
+        val compact = (collapse / 0.64f).coerceAtMost(1f)
+        val actions = ((1f - collapse) / 0.36f).coerceAtMost(1f)
+        val height = profileHeight + (coverHeight - profileHeight) * cover -
+            (profileHeight - toolbar) * collapse
         FloatingHeaderLayout(page, listState, toolbar = {
-            val cover = (1f - header.position).coerceIn(0f, 1f)
-            val collapse = (header.position - 1f).coerceIn(0f, 1f)
-            val compact = (collapse / 0.64f).coerceAtMost(1f)
-            val actions = ((1f - collapse) / 0.36f).coerceAtMost(1f)
-            val height = profileHeight + (coverHeight - profileHeight) * cover -
-                (profileHeight - toolbar) * collapse
             val buttonColor = lerp(
                 if (dark) Color(0xFF222225) else colors.elevatedBackground,
                 Color.Black.copy(alpha = 0.4f), cover
@@ -156,8 +159,9 @@ internal fun ForumHomeLayout(
                     }
                     if (actions > 0f) Row(
                         Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                            .height(78.dp * actions)
-                            .padding(horizontal = 14.dp + 24.dp * (1f - actions)),
+                            .requiredHeight(78.dp)
+                            .graphicsLayer { translationY = 39.dp.toPx() * (1f - actions) }
+                            .padding(horizontal = 14.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(7.dp),
                     ) {
@@ -224,7 +228,30 @@ internal fun ForumHomeLayout(
                     }
                 }
             }
-        }, content = threads)
+        }) {
+            // Use the same frame as the avatar, before the measured toolbar inset arrives.
+            val insetTop = height.coerceAtMost(this@BoxWithConstraints.maxHeight)
+            val filterHeight = 46.dp
+            CompositionLocalProvider(LocalFloatingHeaderInset provides insetTop + filterHeight + 12.dp) {
+                threads()
+            }
+            // One filter strip follows vertical scrolling but stays outside the horizontal pager.
+            Box(Modifier.fillMaxWidth().offset {
+                // firstVisibleItemIndex excludes items in the top content padding.
+                // A short pinned post can enter that padding while the filters are still visible.
+                val first = listState.layoutInfo.visibleItemsInfo.firstOrNull()
+                val hidden = -filterHeight.roundToPx()
+                val top = (insetTop + 6.dp).roundToPx()
+                val y = when {
+                    first == null -> top
+                    first.index == 0 -> (top + first.offset).coerceAtLeast(hidden)
+                    else -> hidden
+                }
+                IntOffset(0, y)
+            }.nestedScroll(header).scrollable(listState, Orientation.Vertical, reverseDirection = true)) {
+                filters()
+            }
+        }
     }
 }
 
@@ -278,14 +305,16 @@ private fun RowScope.ProfileAction(
 ) {
     val contentScale = ((progress - 0.16f) / 0.84f).coerceIn(0f, 1f)
     Box(
-        Modifier.weight(1f).height(56.dp * progress)
-            .clip(RoundedCornerShape(17.dp * progress))
-            .background(background.copy(alpha = background.alpha * (progress * 2f).coerceAtMost(1f)))
-            .clickable(enabled = enabled && contentScale > 0f, onClick = onClick),
+        Modifier.weight(1f).height(56.dp),
         contentAlignment = Alignment.Center,
     ) {
+        Box(Modifier.fillMaxWidth().height(56.dp * progress)
+            .clip(RoundedCornerShape(17.dp * progress))
+            .background(background.copy(alpha = background.alpha * (progress * 2f).coerceAtMost(1f)))
+            .clickable(enabled = enabled && contentScale > 0f, onClick = onClick))
         Column(
-            Modifier.requiredHeight(56.dp).graphicsLayer {
+            Modifier.height(56.dp).graphicsLayer {
+                compositingStrategy = CompositingStrategy.Offscreen
                 scaleX = contentScale
                 scaleY = contentScale
                 alpha = contentScale
