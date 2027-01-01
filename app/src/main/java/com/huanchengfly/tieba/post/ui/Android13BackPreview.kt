@@ -5,7 +5,14 @@ import androidx.compose.animation.core.Easing
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.systemGestureExclusion
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.composed
+import androidx.lifecycle.Lifecycle
+import androidx.navigation.NavBackStackEntry
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -20,8 +27,38 @@ import androidx.navigationevent.NavigationEventDispatcher
 import androidx.navigationevent.NavigationEventInput
 import kotlin.math.abs
 
-// Android 13 delivers the completed system back event, but no animation progress.
-// Feed edge drags into the same dispatcher as system back, preserving child handlers.
+// Hit testing decides ownership on the initial down. Keep it for the entire
+// gesture, even if the finger leaves the media bounds or the pager moves.
+private class SwipeTarget { var excluded = false }
+private val LocalSwipeTarget = staticCompositionLocalOf<SwipeTarget?> { null }
+
+internal fun Modifier.excludeSwipeBack(enabled: Boolean = true): Modifier = if (!enabled) this else composed {
+    val target = LocalSwipeTarget.current ?: return@composed this
+    pointerInput(target) {
+        awaitEachGesture {
+            awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            target.excluded = true
+        }
+    }
+}
+
+@Composable
+internal fun SwipeBackHost(
+    dispatcher: NavigationEventDispatcher,
+    entry: NavBackStackEntry?,
+    preview: Boolean,
+    slideEasing: Easing,
+    onBack: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    val target = remember { SwipeTarget() }
+    CompositionLocalProvider(LocalSwipeTarget provides target) {
+        Box(Modifier.fillMaxSize().swipeBack(dispatcher, entry, preview, slideEasing, target, onBack)) {
+            content()
+        }
+    }
+}
+
 private class EdgeBackInput : NavigationEventInput() {
     fun start(event: NavigationEvent) = dispatchOnBackStarted(event)
     fun move(event: NavigationEvent) = dispatchOnBackProgressed(event)
@@ -30,23 +67,27 @@ private class EdgeBackInput : NavigationEventInput() {
 }
 
 @Composable
-internal fun Modifier.android13BackPreview(
+private fun Modifier.swipeBack(
     dispatcher: NavigationEventDispatcher,
-    enabled: Boolean,
+    entry: NavBackStackEntry?,
+    preview: Boolean,
     slideEasing: Easing,
+    target: SwipeTarget,
+    onBack: () -> Unit,
 ): Modifier {
-    if (!enabled || Build.VERSION.SDK_INT != Build.VERSION_CODES.TIRAMISU) return this
+    if (entry == null) return this
+    val legacyEdges = preview && Build.VERSION.SDK_INT == Build.VERSION_CODES.TIRAMISU
     val input = remember(dispatcher) { EdgeBackInput() }
     DisposableEffect(dispatcher, input) {
         dispatcher.addInput(input)
         onDispose { dispatcher.removeInput(input) }
     }
-    val density = LocalDensity.current
+    val screenDensity = LocalDensity.current
     // MIUI intercepts the outer ~20dp in a separate window, even with exclusions.
-    val edge = with(density) { 44.dp.toPx() }
+    val edge = with(screenDensity) { 44.dp.toPx() }
     // Android limits system gesture exclusions to 200dp per vertical edge.
-    val halfHeight = with(density) { 100.dp.toPx() }
-    return this
+    val halfHeight = with(screenDensity) { 100.dp.toPx() }
+    val surface = if (!legacyEdges) this else this
         .systemGestureExclusion {
             val mid = it.size.height / 2f
             Rect(0f, mid - halfHeight, edge, mid + halfHeight)
@@ -56,49 +97,72 @@ internal fun Modifier.android13BackPreview(
             val right = it.size.width.toFloat()
             Rect(right - edge, mid - halfHeight, right, mid + halfHeight)
         }
-        .pointerInput(input, edge, slideEasing) {
-            awaitEachGesture {
-                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                val left = down.position.x <= edge
-                if (!left && down.position.x < size.width - edge) return@awaitEachGesture
-                val side = if (left) NavigationEvent.EDGE_LEFT else NavigationEvent.EDGE_RIGHT
-                val direction = if (left) 1f else -1f
-                val velocity = VelocityTracker()
-                velocity.addPosition(down.uptimeMillis, down.position)
-                val slop = viewConfiguration.touchSlop
-                var active = false
-                try {
-                    while (true) {
-                        val change = awaitPointerEvent(PointerEventPass.Initial).changes.singleOrNull() ?: break
-                        if (change.id != down.id || change.isConsumed) break
-                        val delta = change.position - down.position
-                        val travel = direction * delta.x
-                        velocity.addPosition(change.uptimeMillis, change.position)
-                        if (!active) {
-                            if (!change.pressed || travel < -slop) break
-                            if (abs(delta.y) > slop && abs(delta.y) > travel) break
-                            if (travel <= slop) continue
-                            input.start(NavigationEvent(side, 0f, down.position.x, down.position.y))
-                            active = true
+    return surface.pointerInput(input, entry, preview, edge, slideEasing) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            if (entry.lifecycle.currentState != Lifecycle.State.RESUMED) return@awaitEachGesture
+            target.excluded = false
+            awaitPointerEvent(PointerEventPass.Final)
+            if (target.excluded) return@awaitEachGesture
+            val right = legacyEdges && down.position.x >= size.width - edge
+            val side = if (right) NavigationEvent.EDGE_RIGHT else NavigationEvent.EDGE_LEFT
+            val direction = if (right) -1f else 1f
+            val velocity = VelocityTracker()
+            velocity.addPosition(down.uptimeMillis, down.position)
+            val slop = viewConfiguration.touchSlop * 0.75f
+            var active = false
+            try {
+                while (true) {
+                    val change = awaitPointerEvent(PointerEventPass.Initial).changes.singleOrNull() ?: break
+                    if (change.id != down.id || change.isConsumed) break
+                    val delta = change.position - down.position
+                    val travel = direction * delta.x
+                    velocity.addPosition(change.uptimeMillis, change.position)
+                    if (!active) {
+                        if (!change.pressed || entry.lifecycle.currentState != Lifecycle.State.RESUMED) break
+                        when (swipeIntent(travel, delta.y, slop,
+                            change.uptimeMillis - down.uptimeMillis >= viewConfiguration.longPressTimeoutMillis)) {
+                            SwipeIntent.Wait -> continue
+                            SwipeIntent.Ignore -> break
+                            SwipeIntent.Back -> Unit
                         }
-                        change.consume()
-                        if (!change.pressed) {
-                            val speed = velocity.calculateVelocity().x * direction
-                            val fling = 600.dp.toPx()
-                            if (speed > fling || (speed > -fling && travel > size.width * 0.28f)) {
-                                active = false
-                                input.finish()
-                            }
-                            break
-                        }
-                        val progress = slideEasing.seekFraction((travel - slop) / size.width)
-                        input.move(NavigationEvent(side, progress, change.position.x, change.position.y))
+                        if (preview) input.start(NavigationEvent(side, 0f, down.position.x, down.position.y))
+                        active = true
                     }
-                } finally {
-                    if (active) input.cancel()
+                    change.consume()
+                    if (!change.pressed) {
+                        val speed = velocity.calculateVelocity().x * direction
+                        if (shouldFinishBack(travel, size.width, speed, screenDensity.density)) {
+                            active = false
+                            if (preview) input.finish() else onBack()
+                        }
+                        break
+                    }
+                    if (!preview) continue
+                    val progress = slideEasing.seekFraction((travel - slop) / size.width)
+                    input.move(NavigationEvent(side, progress, change.position.x, change.position.y))
                 }
+            } finally {
+                if (active && preview) input.cancel()
             }
         }
+    }
+}
+
+internal enum class SwipeIntent { Wait, Ignore, Back }
+
+internal fun swipeIntent(dx: Float, dy: Float, slop: Float, longPress: Boolean): SwipeIntent = when {
+    longPress -> SwipeIntent.Ignore
+    abs(dx) <= slop && abs(dy) <= slop -> SwipeIntent.Wait
+    dx > slop && dx >= 1.85f * abs(dy) -> SwipeIntent.Back
+    else -> SwipeIntent.Ignore
+}
+
+internal fun shouldFinishBack(travel: Float, width: Int, speed: Float, density: Float): Boolean {
+    val distance = minOf(width * 0.14f, 56f * density)
+    val fling = 400f * density
+    if (speed <= -fling || travel < 12f * density) return false
+    return travel >= distance || speed >= fling
 }
 
 // NavHost seeks the animation timeline. Invert the monotone slide easing so the

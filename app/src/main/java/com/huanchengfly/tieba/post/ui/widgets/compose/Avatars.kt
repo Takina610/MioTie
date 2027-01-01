@@ -1,5 +1,6 @@
 package com.huanchengfly.tieba.post.ui.widgets.compose
 
+import com.huanchengfly.tieba.post.ui.excludeSwipeBack
 import android.graphics.drawable.Drawable
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
@@ -131,7 +132,7 @@ fun Avatar(
     shape: Shape = CircleShape,
 ) {
     Box(
-        modifier = modifier
+        modifier = modifier.excludeSwipeBack()
             .clip(shape)
             .background(MaterialTheme.colors.onSurface.copy(alpha = 0.08f)),
         contentAlignment = Alignment.Center

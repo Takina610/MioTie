@@ -1,5 +1,6 @@
 package com.huanchengfly.tieba.post.ui.page.forum
 
+import com.huanchengfly.tieba.post.ui.excludeSwipeBack
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -56,7 +57,7 @@ internal fun ForumFilterBar(
         val widest = labels.maxOf { measurer.measure(it, style, maxLines = 1).size.width }
         with(density) { maxOf(88.dp, widest.toDp() + 24.dp) }
     }
-    BoxWithConstraints(modifier) {
+    BoxWithConstraints(modifier.excludeSwipeBack()) {
         if (minWidth * labels.size + 4.dp <= maxWidth) {
             IosSegmentedControl(
                 items = labels.mapIndexed { index, label -> index to label },

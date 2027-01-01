@@ -1,5 +1,6 @@
 package com.huanchengfly.tieba.post.ui.widgets.compose
 
+import com.huanchengfly.tieba.post.ui.excludeSwipeBack
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.TargetedFlingBehavior
@@ -93,7 +94,7 @@ fun LazyLoadHorizontalPager(
 ) {
     HorizontalPager(
         state = state,
-        modifier = modifier,
+        modifier = modifier.excludeSwipeBack(userScrollEnabled && state.canScrollBackward),
         contentPadding = contentPadding,
         pageSize = pageSize,
         pageSpacing = pageSpacing,

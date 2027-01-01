@@ -1,5 +1,6 @@
 package com.huanchengfly.tieba.post.ui.widgets.compose
 
+import com.huanchengfly.tieba.post.ui.excludeSwipeBack
 import android.content.Intent
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
@@ -479,7 +480,7 @@ private fun ThreadMedia(
     }
 
     if (hasMedia) {
-        Box(modifier = modifier) {
+        Box(modifier = modifier.excludeSwipeBack()) {
             if (videoInfo != null) {
                 if (hideMedia) {
                     MediaPlaceholder(
@@ -1356,7 +1357,7 @@ fun VideoPlayer(
         FullScreenVideo(videoPlayerController)
     } else {
         com.huanchengfly.tieba.post.ui.widgets.compose.video.VideoPlayer(
-            videoPlayerController, modifier, backgroundColor = Color.Transparent
+            videoPlayerController, modifier.excludeSwipeBack(), backgroundColor = Color.Transparent
         )
     }
 }

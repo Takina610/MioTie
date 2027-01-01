@@ -1,5 +1,6 @@
 package com.huanchengfly.tieba.post.ui.page.settings.meme
 
+import com.huanchengfly.tieba.post.ui.excludeSwipeBack
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -181,7 +182,7 @@ fun MemeEmoticonPage(
                 }
                 HorizontalPager(
                     state = pagerState,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.excludeSwipeBack(pagerState.canScrollBackward).weight(1f),
                     key = { it },
                 ) { page ->
                     val list = if (page == 0) collectList else diyList
@@ -237,7 +238,7 @@ private fun MemeEmoticonItem(
         AsyncImage(
             imageUri = item.thumbnail?.takeIf { it.isNotEmpty() } ?: item.picUrl,
             contentDescription = stringResource(id = R.string.emoticon, ""),
-            modifier = Modifier
+            modifier = Modifier.excludeSwipeBack()
                 .fillMaxSize()
                 .padding(8.dp),
         )

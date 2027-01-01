@@ -1,5 +1,6 @@
 package com.huanchengfly.tieba.post.ui.page.settings.block.blocklist
 
+import com.huanchengfly.tieba.post.ui.excludeSwipeBack
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -153,7 +154,7 @@ fun BlockListPage(
             Spacer(Modifier.height(10.dp))
             HorizontalPager(
                 state = pagerState,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.excludeSwipeBack(pagerState.canScrollBackward).fillMaxSize(),
                 key = { it },
                 verticalAlignment = Alignment.Top
             ) { position ->

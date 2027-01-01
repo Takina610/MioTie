@@ -1,5 +1,6 @@
 package com.huanchengfly.tieba.post.ui.glass
 
+import com.huanchengfly.tieba.post.ui.excludeSwipeBack
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -105,7 +106,7 @@ fun <T> IosSegmentedControl(
             selected = selected,
             onSelected = onSelected,
             onReselect = if (allowReselect) onSelected else null,
-            modifier = modifier,
+            modifier = modifier.excludeSwipeBack(),
             height = height,
             enabled = enabled,
         )
@@ -133,7 +134,7 @@ fun <T> IosSegmentedControl(
     val dragCoordinateSpace = remember { mutableStateOf<LayoutCoordinates?>(null) }
 
     BoxWithConstraints(
-        modifier
+        modifier.excludeSwipeBack()
             .height(height)
             .selectableGroup()
             .alpha(if (enabled) 1f else 0.45f)

@@ -1,5 +1,6 @@
 package com.huanchengfly.tieba.post.ui.common
 
+import com.huanchengfly.tieba.post.ui.excludeSwipeBack
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -193,7 +194,7 @@ data class MemeContentRender(
             imageUri = picUrl,
             contentDescription = stringResource(id = R.string.emoticon, ""),
             modifier = Modifier
-                .height(100.dp)
+                .excludeSwipeBack().height(100.dp)
                 .aspectRatio(ratio.coerceIn(0.5f, 2f)),
             contentScale = ContentScale.Fit
         )
@@ -261,7 +262,7 @@ data class VideoContentRender(
                 AsyncImage(
                     imageUri = picUrl,
                     contentDescription = stringResource(id = R.string.desc_video),
-                    modifier = picModifier
+                    modifier = picModifier.excludeSwipeBack()
                         .clickable {
                             navigator.navigate(
                                 WebViewPageDestination(webUrl)

@@ -91,6 +91,7 @@ class ThreadViewModel @Inject constructor() :
                 partialChange.hasNewPost
             }
 
+            is ThreadPartialChange.PollThread.Failure -> CommonUiEvent.Toast(partialChange.errorMessage)
             is ThreadPartialChange.DeletePost.Success -> CommonUiEvent.Toast(
                 App.INSTANCE.getString(R.string.toast_delete_success)
             )
@@ -441,19 +442,13 @@ class ThreadViewModel @Inject constructor() :
                     options
                 )
                 .map<AddPollPostReponse, ThreadPartialChange.PollThread> {
-                    ThreadPartialChange.PollThread.Success(
-                        true
-                    )
+                    val error = it.error?.takeIf { e -> e.error_code != 0 }?.error_msg
+                        ?: it.data_?.takeIf { data -> data.error_code != 0 }?.error_msg
+                    if (error != null) ThreadPartialChange.PollThread.Failure(error.ifBlank { "投票失败" })
+                    else ThreadPartialChange.PollThread.Success(options)
                 }
-                .catch {
-                    emit(
-                        ThreadPartialChange.PollThread.Failure(
-                            false,
-                            it.getErrorCode(),
-                            it.getErrorMessage()
-                        )
-                    )
-                }
+                .onStart { emit(ThreadPartialChange.PollThread.Start) }
+                .catch { emit(ThreadPartialChange.PollThread.Failure(it.getErrorMessage())) }
 
         fun ThreadUiIntent.AgreePost.producePartialChange(): Flow<ThreadPartialChange.AgreePost> =
             TiebaApi.getInstance()
@@ -1118,32 +1113,20 @@ sealed interface ThreadPartialChange : PartialChange<ThreadUiState> {
     }
 
     sealed class PollThread : ThreadPartialChange {
-        override fun reduce(oldState: ThreadUiState): ThreadUiState {
-            return when (this) {
-
-                is Success -> oldState.copy(
-                    threadInfo = oldState.threadInfo?.getImmutable {
-                        this.copy(
-                            poll_info = this.poll_info?.copy(
-                                is_polled = if (isPolled) 1 else 0
-                            )
-                        )
-                    }
-                )
-
-                is Failure -> oldState
-            }
+        override fun reduce(oldState: ThreadUiState): ThreadUiState = when (this) {
+            Start -> oldState.copy(submittingPoll = true)
+            is Failure -> oldState.copy(submittingPoll = false)
+            is Success -> oldState.copy(
+                submittingPoll = false,
+                threadInfo = oldState.threadInfo?.getImmutable {
+                    copy(poll_info = poll_info?.withVote(options))
+                }
+            )
         }
 
-        data class Success(
-            val isPolled: Boolean
-        ) : PollThread()
-
-        data class Failure(
-            val isPolled: Boolean,
-            val errorCode: Int,
-            val errorMessage: String
-        ) : PollThread()
+        data object Start : PollThread()
+        data class Success(val options: String) : PollThread()
+        data class Failure(val errorMessage: String) : PollThread()
     }
 
     sealed class AgreePost : ThreadPartialChange {
@@ -1231,6 +1214,7 @@ sealed interface ThreadPartialChange : PartialChange<ThreadUiState> {
 }
 
 data class ThreadUiState(
+    val submittingPoll: Boolean = false,
     val isRefreshing: Boolean = false,
     val isLoadingMore: Boolean = false,
     val isLoadingLatestReply: Boolean = false,

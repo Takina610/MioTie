@@ -65,6 +65,7 @@ import com.huanchengfly.tieba.post.getInt
 import com.huanchengfly.tieba.post.models.ForumHistoryExtra
 import com.huanchengfly.tieba.post.models.database.History
 import com.huanchengfly.tieba.post.toastShort
+import com.huanchengfly.tieba.post.ui.glass.SharedToolbarButton
 import com.huanchengfly.tieba.post.ui.glass.GlassIconButton
 import com.huanchengfly.tieba.post.ui.glass.IosMenuItem
 import com.huanchengfly.tieba.post.ui.glass.IosPopMenuButton
@@ -569,10 +570,14 @@ private fun LoadingPlaceholder(forumName: String) {
             Box(Modifier.padding(top = 6.dp).width(166.dp).height(13.dp).skeleton(shape = CircleShape))
         }
         val back = stringResource(R.string.button_back)
-        GlassIconButton({ navigator.navigateUp() }, Modifier.padding(10.dp, 6.dp).size(46.dp)) {
-            SfIcon("chevron.left", back, mirrored = true, size = 20.dp)
+        Row(Modifier.fillMaxWidth().padding(10.dp, 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            SharedToolbarButton("back", back, { navigator.navigateUp() }, group = "navigation") {
+                SfIcon("chevron.left", back, mirrored = true, size = 20.dp)
+            }
+            SharedToolbarButton("forum-menu", stringResource(R.string.btn_more), {}, enabled = false) {
+                SfIcon("ellipsis", null)
+            }
         }
-        Box(Modifier.align(Alignment.TopEnd).padding(10.dp, 6.dp).size(46.dp).skeleton(shape = CircleShape))
         Column(Modifier.fillMaxWidth().padding(top = 211.dp)) {
             Row(Modifier.padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 repeat(4) {

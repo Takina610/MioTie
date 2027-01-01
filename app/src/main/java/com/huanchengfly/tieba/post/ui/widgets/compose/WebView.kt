@@ -16,6 +16,7 @@ package com.huanchengfly.tieba.post.ui.widgets.compose
  * limitations under the License.
  */
 
+import com.huanchengfly.tieba.post.ui.excludeSwipeBack
 import android.content.Context
 import android.graphics.Bitmap
 import android.os.Bundle
@@ -229,7 +230,7 @@ fun WebView(
                 webViewClient = client
             }.also { state.webView = it }
         },
-        modifier = modifier,
+        modifier = modifier.excludeSwipeBack(),
         onRelease = { webView ->
             onDispose(webView)
             // WebView 持有独立的渲染进程 / 原生资源，必须显式销毁；仅移出组合会一直占用内存。

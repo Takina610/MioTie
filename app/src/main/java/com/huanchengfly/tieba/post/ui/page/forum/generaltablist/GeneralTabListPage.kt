@@ -1,5 +1,6 @@
 package com.huanchengfly.tieba.post.ui.page.forum.generaltablist
 
+import com.huanchengfly.tieba.post.ui.excludeSwipeBack
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -180,7 +181,7 @@ fun GeneralTabListPage(
                 hasCategories = navTabInfo.sub_tab_list.isNotEmpty(),
                 categories = {
                     LazyRow(
-                        modifier = Modifier.padding(vertical = 8.dp, horizontal = 16.dp),
+                        modifier = Modifier.excludeSwipeBack().padding(vertical = 8.dp, horizontal = 16.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         items(

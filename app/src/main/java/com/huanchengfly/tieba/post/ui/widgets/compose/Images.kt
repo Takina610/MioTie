@@ -1,5 +1,6 @@
 package com.huanchengfly.tieba.post.ui.widgets.compose
 
+import com.huanchengfly.tieba.post.ui.excludeSwipeBack
 import com.huanchengfly.tieba.post.MainActivityV2
 import com.huanchengfly.tieba.post.findActivity
 import android.content.Context
@@ -299,6 +300,7 @@ fun NetworkImage(
 
     Box(
         modifier = Modifier
+            .excludeSwipeBack()
             .pointerInput(enableClick, photoViewData) {
                 if (enableClick) {
                     detectTapGestures(

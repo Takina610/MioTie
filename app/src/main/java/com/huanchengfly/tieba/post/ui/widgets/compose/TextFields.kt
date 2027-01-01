@@ -1,5 +1,6 @@
 package com.huanchengfly.tieba.post.ui.widgets.compose
 
+import com.huanchengfly.tieba.post.ui.excludeSwipeBack
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -69,7 +70,7 @@ fun BaseTextField(
     BasicTextField(
         value = value,
         onValueChange = onValueChange,
-        modifier = modifier.background(color = colors.backgroundColor(enabled = enabled).value),
+        modifier = modifier.excludeSwipeBack().background(color = colors.backgroundColor(enabled = enabled).value),
         enabled = enabled,
         readOnly = readOnly,
         textStyle = mergedTextStyle,

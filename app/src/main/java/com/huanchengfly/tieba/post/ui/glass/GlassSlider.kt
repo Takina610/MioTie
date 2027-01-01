@@ -1,5 +1,6 @@
 package com.huanchengfly.tieba.post.ui.glass
 
+import com.huanchengfly.tieba.post.ui.excludeSwipeBack
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -83,7 +84,7 @@ fun GlassSlider(
                 lastValue = it
                 onValueChange(it)
             },
-            modifier = modifier,
+            modifier = modifier.excludeSwipeBack(),
             valueRange = valueRange,
             enabled = enabled,
             minimumTrackTintColor = LocalGlassColors.current.accent,
@@ -131,7 +132,7 @@ fun GlassSlider(
     }
 
     BoxWithConstraints(
-        modifier
+        modifier.excludeSwipeBack()
             .fillMaxWidth()
             .height(40.dp)
             .offset(y = 6.dp)

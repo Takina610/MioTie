@@ -86,7 +86,7 @@ import androidx.compose.material.navigation.bottomSheet
 import androidx.compose.material.navigation.rememberBottomSheetNavigator
 import com.stoyanvuchev.systemuibarstweaker.SystemUIBarsTweaker
 import com.huanchengfly.tieba.post.api.retrofit.exception.getErrorMessage
-import com.huanchengfly.tieba.post.ui.android13BackPreview
+import com.huanchengfly.tieba.post.ui.SwipeBackHost
 import com.huanchengfly.tieba.post.arch.BaseComposeActivity
 import com.huanchengfly.tieba.post.arch.GlobalEvent
 import com.huanchengfly.tieba.post.arch.emitGlobalEvent
@@ -643,12 +643,12 @@ class MainActivityV2 : BaseComposeActivity() {
                         sheetBackgroundColor = ExtendedTheme.colors.windowBackground,
                         scrimColor = Color.Black.copy(alpha = 0.32f),
                     ) {
-                        Box(
-                            Modifier.fillMaxSize().android13BackPreview(
-                                dispatcher = navigationEventDispatcher,
-                                enabled = predictiveBack && canPreview,
-                                slideEasing = TiebaNavHostDefaults.NavEasing,
-                            )
+                        SwipeBackHost(
+                            dispatcher = navigationEventDispatcher,
+                            entry = currentEntry.takeIf { canPreview },
+                            preview = predictiveBack,
+                            slideEasing = TiebaNavHostDefaults.NavEasing,
+                            onBack = { onBackPressedDispatcher.onBackPressed() },
                         ) {
                             ToolbarTransitionHost {
                                 DockTransitionHost {

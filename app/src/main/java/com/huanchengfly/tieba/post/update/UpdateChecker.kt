@@ -120,7 +120,7 @@ class UpdateChecker @Inject constructor(
     }
 
     /**
-     * 资产匹配容错：CI 构建产物名为 `MioTie-v{版本}+{sha7}.apk`（本地构建无 +sha）。
+     * 优先匹配标准文件名，兼容旧版本带提交哈希的安装包。
      */
     private fun GitHubRelease.findApk(version: String): GitHubAsset? {
         val exact = "MioTie-v$version.apk"

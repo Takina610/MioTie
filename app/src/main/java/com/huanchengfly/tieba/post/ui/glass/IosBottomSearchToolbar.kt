@@ -1,5 +1,6 @@
 package com.huanchengfly.tieba.post.ui.glass
 
+import com.huanchengfly.tieba.post.ui.excludeSwipeBack
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -69,7 +70,7 @@ fun IosBottomSearchToolbar(
                 onCancel = onCancel,
                 cancelLabel = cancelLabel,
                 placeholder = placeholder,
-                modifier = modifier,
+                modifier = modifier.excludeSwipeBack(),
                 focusRequester = focusRequester,
                 autoFocus = autoFocus,
             )
@@ -78,7 +79,7 @@ fun IosBottomSearchToolbar(
     }
     val colors = LocalGlassColors.current
     Row(
-        modifier.height(IosSearchToolbarHeight),
+        modifier.excludeSwipeBack().height(IosSearchToolbarHeight),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {

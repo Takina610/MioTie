@@ -1,5 +1,6 @@
 package com.huanchengfly.tieba.post.ui.page.reply
 
+import com.huanchengfly.tieba.post.ui.excludeSwipeBack
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -585,7 +586,7 @@ internal fun ReplyPageContent(
                                     }
                                 }
                             },
-                            modifier = Modifier
+                            modifier = Modifier.excludeSwipeBack()
                                 .fillMaxWidth()
                                 .wrapContentHeight(align = Alignment.Top)
                         )
@@ -840,7 +841,7 @@ private fun EmoticonPanel(
             )
             HorizontalPager(
                 state = pagerState,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.excludeSwipeBack().weight(1f),
                 key = { it },
             ) { page ->
                 when (page) {
@@ -1044,7 +1045,7 @@ private fun ImagePanel(
         verticalArrangement = Arrangement.Top
     ) {
         LazyRow(
-            modifier = Modifier
+            modifier = Modifier.excludeSwipeBack()
                 .fillMaxHeight(0.5f),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp)

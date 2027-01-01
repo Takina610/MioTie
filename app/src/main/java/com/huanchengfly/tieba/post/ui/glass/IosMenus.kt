@@ -168,10 +168,11 @@ fun IosPopMenuButton(
     enabled: Boolean = true,
     backdrop: Backdrop = LocalGlassBackdrop.current,
     keepAnchorVisible: Boolean = false,
+    expandedState: androidx.compose.runtime.MutableState<Boolean> = remember { mutableStateOf(false) },
     anchor: @Composable (openMenu: () -> Unit) -> Unit,
     content: @Composable ColumnScope.(close: () -> Unit) -> Unit,
 ) {
-    var expanded by remember { mutableStateOf(false) }
+    var expanded by expandedState
     if (supportsGlasmio) {
         GlasmioMenu(
             expanded = expanded,
@@ -509,6 +510,7 @@ fun IosMenuItem(
     systemName: String? = null,
     backdrop: Backdrop = LocalGlassBackdrop.current,
     enabled: Boolean = true,
+    destructive: Boolean = false,
 ) {
     if (supportsGlasmio) {
         GlasmioMenuItem(
@@ -517,10 +519,12 @@ fun IosMenuItem(
             modifier = modifier,
             systemName = systemName,
             enabled = enabled,
+            destructive = destructive,
         )
         return
     }
     val colors = LocalGlassColors.current
+    val ink = if (destructive) colors.destructive else colors.content
     val scope = rememberCoroutineScope()
     val interactive = LocalIosPopupMenuInteractive.current
     val highlight = remember(scope) { InteractiveHighlight(scope) }
@@ -555,7 +559,7 @@ fun IosMenuItem(
     ) {
         Box(Modifier.width(20.dp), contentAlignment = Alignment.Center) {
             if (systemName != null) {
-                SfIcon(systemName, null, size = 20.dp, tint = colors.content)
+                SfIcon(systemName, null, size = 20.dp, tint = ink)
             }
         }
         Spacer(Modifier.width(12.dp))
@@ -565,7 +569,7 @@ fun IosMenuItem(
                 style = IosTypography.body,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                color = colors.content,
+                color = ink,
             )
         }
     }

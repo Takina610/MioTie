@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.DropdownMenuItem
 import androidx.compose.material.ExperimentalMaterialApi
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
@@ -72,7 +71,7 @@ import com.huanchengfly.tieba.post.ui.widgets.compose.ConfirmDialog
 import com.huanchengfly.tieba.post.ui.widgets.compose.LazyLoad
 import com.huanchengfly.tieba.post.ui.widgets.compose.LoadMoreLayout
 import com.huanchengfly.tieba.post.ui.widgets.compose.LocalIosFeed
-import com.huanchengfly.tieba.post.ui.widgets.compose.LongClickMenu
+import com.huanchengfly.tieba.post.ui.page.thread.ReplyContextMenu
 import com.huanchengfly.tieba.post.ui.widgets.compose.MyLazyColumn
 import com.huanchengfly.tieba.post.ui.widgets.compose.MyScaffold
 import com.huanchengfly.tieba.post.ui.widgets.compose.Sizes
@@ -555,7 +554,6 @@ private fun SubPostItem(
     val agreeNum = remember(subPost) {
         subPost.get { agree?.diffAgreeNum ?: 0L }
     }
-    val menuState = rememberMenuState()
     BlockableContent(
         blocked = blocked,
         blockedTip = { BlockTip(text = { Text(text = stringResource(id = R.string.tip_blocked_sub_post)) }) },
@@ -563,58 +561,17 @@ private fun SubPostItem(
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
-        LongClickMenu(
-            menuState = menuState,
-            indication = null,
-            menuContent = {
-                if (onMenuCopyClick != null) {
-                    DropdownMenuItem(
-                        onClick = {
-                            onMenuCopyClick(contentRenders.joinToString("\n") { it.toString() })
-                            menuState.expanded = false
-                        }
-                    ) {
-                        Text(text = stringResource(id = R.string.menu_copy))
-                    }
-                }
-                if (account != null) {
-                    if (!context.appPreferences.hideReply) {
-                        DropdownMenuItem(
-                            onClick = {
-                                onReplyClick(subPost.get())
-                                menuState.expanded = false
-                            }
-                        ) {
-                            Text(text = stringResource(id = R.string.btn_reply))
-                        }
-                    }
-                    DropdownMenuItem(
-                        onClick = {
-                            coroutineScope.launch {
-                                TiebaUtil.reportPost(
-                                    context,
-                                    navigator,
-                                    subPost.get { id }.toString()
-                                )
-                            }
-                            menuState.expanded = false
-                        }
-                    ) {
-                        Text(text = stringResource(id = R.string.title_report))
-                    }
-                }
-                if (canDelete(subPost.get()) && onMenuDeleteClick != null) {
-                    DropdownMenuItem(
-                        onClick = {
-                            onMenuDeleteClick(subPost.get())
-                            menuState.expanded = false
-                        }
-                    ) {
-                        Text(text = stringResource(id = R.string.title_delete))
-                    }
-                }
-            },
-            onClick = { onReplyClick(subPost.get()) }.takeUnless { context.appPreferences.hideReply || account == null }
+        val reply = { onReplyClick(subPost.get()) }.takeUnless { context.appPreferences.hideReply || account == null }
+        ReplyContextMenu(
+            onClick = reply,
+            onCopy = onMenuCopyClick?.let { copy -> { copy(contentRenders.joinToString("\n") { it.toString() }) } },
+            onReply = reply,
+            onReport = if (account == null) null else ({
+                coroutineScope.launch { TiebaUtil.reportPost(context, navigator, subPost.get { id }.toString()) }
+            }),
+            onDelete = if (onMenuDeleteClick != null && canDelete(subPost.get())) {
+                { onMenuDeleteClick(subPost.get()) }
+            } else null,
         ) {
             // 扁平回复行:无卡片底,发丝线分隔(由列表项之间绘制),高密度对话流
             Column(

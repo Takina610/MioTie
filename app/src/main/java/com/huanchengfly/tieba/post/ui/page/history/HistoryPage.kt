@@ -1,5 +1,6 @@
 package com.huanchengfly.tieba.post.ui.page.history
 
+import com.huanchengfly.tieba.post.ui.excludeSwipeBack
 import com.huanchengfly.tieba.post.ui.glass.SharedToolbarButton
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.fillMaxSize
@@ -147,7 +148,7 @@ fun HistoryPage(
         ProvideNavigator(navigator = navigator) {
             HorizontalPager(
                 state = pagerState,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.excludeSwipeBack(pagerState.canScrollBackward).fillMaxSize(),
                 key = { it },
                 verticalAlignment = Alignment.Top,
                 userScrollEnabled = true,

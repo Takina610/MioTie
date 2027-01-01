@@ -40,9 +40,9 @@ import com.huanchengfly.tieba.post.api.models.protos.frsPage.ForumInfo
 import com.huanchengfly.tieba.post.toastShort
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
 import com.huanchengfly.tieba.post.ui.glass.FloatingHeaderLayout
-import com.huanchengfly.tieba.post.ui.glass.GlassIconButton
-import com.huanchengfly.tieba.post.ui.glass.IosMenuItem
-import com.huanchengfly.tieba.post.ui.glass.IosPopMenuButton
+import com.huanchengfly.tieba.post.ui.glass.SharedToolbarButton
+import com.huanchengfly.tieba.post.ui.glass.ToolbarMenu
+import com.huanchengfly.tieba.post.ui.glass.ToolbarMenuItem
 import com.huanchengfly.tieba.post.ui.glass.LocalGlassBackdrop
 import com.huanchengfly.tieba.post.ui.glass.LocalGlassColors
 import com.huanchengfly.tieba.post.ui.glass.MioGlassHost
@@ -201,27 +201,23 @@ internal fun ForumHomeLayout(
                                 Modifier.fillMaxWidth().padding(top = inset + 6.dp, start = 10.dp, end = 10.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                             ) {
-                                GlassIconButton(onClick = { navigator.navigateUp() }, modifier = Modifier.size(46.dp)) {
+                                SharedToolbarButton("back", stringResource(R.string.button_back), { navigator.navigateUp() }, group = "navigation") {
                                     SfIcon("chevron.left", stringResource(R.string.button_back), mirrored = true, size = 20.dp)
                                 }
                                 if (actions == 0f) {
-                                    GlassIconButton(onClick = search, modifier = Modifier.size(46.dp)) {
+                                    SharedToolbarButton("search", stringResource(R.string.title_search), search) {
                                         SfIcon("magnifyingglass", stringResource(R.string.title_search), size = 21.dp)
                                     }
                                 } else {
-                                    IosPopMenuButton(itemCount = if (forum.is_like == 1) 5 else 4, anchor = { open ->
-                                        GlassIconButton(onClick = open, modifier = Modifier.size(46.dp)) {
-                                            SfIcon("ellipsis", stringResource(R.string.btn_more), size = 21.dp)
-                                        }
-                                    }) { close ->
-                                        IosMenuItem(stringResource(R.string.title_forum_info), { close(); openInfo() }, systemName = "info.circle")
-                                        IosMenuItem(stringResource(R.string.title_send_to_desktop), { close(); onSendToDesktop() }, systemName = "plus.circle")
-                                        IosMenuItem(stringResource(R.string.title_copy_link), { close(); copy() }, systemName = "square.on.square")
-                                        IosMenuItem(stringResource(R.string.title_share), { close(); share() }, systemName = "square.and.arrow.up")
+                                    ToolbarMenu("forum-menu", buildList {
+                                        add(ToolbarMenuItem(stringResource(R.string.title_forum_info), "info.circle", onClick = openInfo))
+                                        add(ToolbarMenuItem(stringResource(R.string.title_send_to_desktop), "plus.circle", onClick = onSendToDesktop))
+                                        add(ToolbarMenuItem(stringResource(R.string.title_copy_link), "square.on.square", onClick = copy))
+                                        add(ToolbarMenuItem(stringResource(R.string.title_share), "square.and.arrow.up", onClick = share))
                                         if (forum.is_like == 1) {
-                                            IosMenuItem(stringResource(R.string.title_unfollow), { close(); onUnfollow() })
+                                            add(ToolbarMenuItem(stringResource(R.string.title_unfollow), "person.badge.minus", onClick = onUnfollow))
                                         }
-                                    }
+                                    })
                                 }
                             }
                         }
